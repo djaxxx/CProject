@@ -14,6 +14,18 @@ export type Product = {
     image_url: string | null
 }
 
+const PRODUCT_COLUMNS = `
+    id,
+    name,
+    brand,
+    model,
+    specs,
+    category_id,
+    market_price_min,
+    market_price_max,
+    image_url
+`
+
 type GetProductsParams = {
     category?: string
     search?: string
@@ -33,7 +45,7 @@ export async function getProducts({
 
     let query = supabase
         .from('products')
-        .select('*', { count: 'exact' })
+        .select(PRODUCT_COLUMNS, { count: 'exact' })
         .range(from, to)
 
     if (category) {
@@ -61,7 +73,7 @@ export async function getProducts({
 
 export async function getCategories() {
     const supabase = createClient()
-    const { data, error } = await supabase.from('categories').select('*').order('name')
+    const { data, error } = await supabase.from('categories').select('id, name, description').order('name')
 
     if (error) {
         console.error('Error fetching categories:', error)
@@ -69,4 +81,20 @@ export async function getCategories() {
     }
 
     return data
+}
+
+export async function getProductById(id: string) {
+    const supabase = createClient()
+    const { data, error } = await supabase
+        .from('products')
+        .select(PRODUCT_COLUMNS)
+        .eq('id', id)
+        .single()
+
+    if (error) {
+        console.error('Error fetching product by id:', error)
+        return null
+    }
+
+    return data as Product
 }

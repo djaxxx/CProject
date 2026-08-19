@@ -51,7 +51,7 @@ export function MarketFilters() {
     return (
         <div className="space-y-6 rounded-xl border border-white/10 bg-slate-900/50 p-6 backdrop-blur-sm">
             <div>
-                <h3 className="mb-4 font-orbitron text-lg font-bold text-white">Price Range</h3>
+                <h3 className="mb-4 font-sans text-lg font-bold text-white">Price Range</h3>
                 <Slider
                     defaultValue={[0, 5000]}
                     value={priceRange}
@@ -67,7 +67,7 @@ export function MarketFilters() {
             </div>
 
             <div>
-                <h3 className="mb-4 font-orbitron text-lg font-bold text-white">Brands</h3>
+                <h3 className="mb-4 font-sans text-lg font-bold text-white">Brands</h3>
                 <div className="space-y-2">
                     {brands.map((brand) => (
                         <div key={brand} className="flex items-center space-x-2">

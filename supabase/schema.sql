@@ -1,10 +1,31 @@
 -- ==========================================
+-- 0. NETTOYAGE (DROP TABLES) - A executer pour le MVP
+-- ==========================================
+DROP TABLE IF EXISTS listings CASCADE;
+DROP TABLE IF EXISTS user_items CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
+-- On ne drop pas profiles sinon ça casse les utilisateurs Auth existants,
+-- mais si tu veux un full reset tu peux décommenter la ligne ci-dessous :
+-- DROP TABLE IF EXISTS profiles CASCADE;
+
+-- ==========================================
 -- 1. CATEGORIES (Table de référence)
 -- ==========================================
+-- ==========================================
 create table categories (
+  id text primary key,
+  name text not null,
+  description text
+);
+
+alter table categories enable row level security;
+
+create policy "Categories are viewable by everyone" on categories
+  for select using (true);
 -- 2. PROFILES (Utilisateurs)
 -- ==========================================
-create table profiles (
+create table if not exists profiles (
   id uuid references auth.users on delete cascade not null primary key,
   updated_at timestamp with time zone,
   username text unique,
@@ -17,12 +38,15 @@ create table profiles (
 
 alter table profiles enable row level security;
 
+drop policy if exists "Public profiles are viewable by everyone." on profiles;
 create policy "Public profiles are viewable by everyone." on profiles
   for select using (true);
 
+drop policy if exists "Users can insert their own profile." on profiles;
 create policy "Users can insert their own profile." on profiles
   for insert with check (auth.uid() = id);
 
+drop policy if exists "Users can update own profile." on profiles;
 create policy "Users can update own profile." on profiles
   for update using (auth.uid() = id);
 

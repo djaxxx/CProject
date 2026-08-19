@@ -22,6 +22,7 @@ export function AuthButton() {
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setUser(session?.user ?? null)
+            router.refresh()
         })
 
         return () => subscription.unsubscribe()

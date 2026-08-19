@@ -25,7 +25,7 @@ export default function LoginPage({
         })
 
         if (error) {
-            return redirect("/login?message=Could not authenticate user")
+            return redirect(`/login?message=${encodeURIComponent(error.message)}`)
         }
 
         return redirect("/dashboard")
@@ -48,7 +48,7 @@ export default function LoginPage({
         })
 
         if (error) {
-            return redirect("/login?message=Could not authenticate user")
+            return redirect(`/login?message=${encodeURIComponent(error.message)}`)
         }
 
         return redirect("/login?message=Check email to continue sign in process")
@@ -58,7 +58,7 @@ export default function LoginPage({
         <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
             <Card className="w-full max-w-md border-white/10 bg-slate-900/50 backdrop-blur-sm">
                 <CardHeader className="space-y-1">
-                    <CardTitle className="font-orbitron text-2xl font-bold text-center">Sign In</CardTitle>
+                    <CardTitle className="font-sans text-2xl font-bold text-center">Sign In</CardTitle>
                     <CardDescription className="text-center">
                         Enter your email and password to access your rig
                     </CardDescription>

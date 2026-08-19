@@ -103,27 +103,37 @@ def process_category(category):
         print(f"[{category}] 🔍 {data.get('metadata', {}).get('name', 'Inconnu')[:30]}...")
         # print(f"   ↳ Recherche : {query}")
 
+
         try:
-            # Recherche DuckDuckGo
-            results = ddgs.images(
-                keywords=query,
-                region="wt-wt",
-                safesearch="off",
-                max_results=1
-            )
-
-            if results:
-                image_url = results[0]['image']
-                if download_image(image_url, target_file):
-                    print(f"   ✅ Image ok")
-                    count_success += 1
-                else:
-                    print("   ⚠️ Échec DL")
-            else:
-                print("   ⚠️ Pas d'image")
-
+            # 3 Retries for robustness
+            for attempt in range(3):
+                try:
+                    # Recherche DuckDuckGo
+                    results = ddgs.images(
+                        keywords=query,
+                        region="wt-wt",
+                        safesearch="off",
+                        max_results=1
+                    )
+                    
+                    if results:
+                        image_url = results[0]['image']
+                        if download_image(image_url, target_file):
+                            print(f"   ✅ Image ok")
+                            count_success += 1
+                            break # Success, exit retry loop
+                        else:
+                            print(f"   ⚠️ Échec DL (Tentative {attempt+1}/3)")
+                    else:
+                        print("   ⚠️ Pas d'image trouvée")
+                        break # No need to retry if no results found
+                except Exception as e:
+                    print(f"   ❌ Erreur API (Tentative {attempt+1}/3): {e}")
+                    time.sleep(2) # Wait a bit more on error
+            
         except Exception as e:
-            print(f"   ❌ Erreur API : {e}")
+             # Global error for this item
+             print(f"   ❌ Erreur Fatale: {e}")
 
         # Pause anti-ban (important !)
         time.sleep(1.5)

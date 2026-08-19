@@ -4,7 +4,7 @@ import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
-dotenv.config({ path: '.env.local' });
+dotenv.config({ path: '.env' });
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -178,13 +178,100 @@ function getPremiumImage(name: string, model: string): string | null {
     return null;
 }
 
+// --- NEW MOCK SEEDING LOGIC ---
+
+async function insertProducts(products: any[], categoryName: string) {
+    const chunkSize = 100;
+    for (let i = 0; i < products.length; i += chunkSize) {
+        const chunk = products.slice(i, i + chunkSize);
+        const { error } = await supabase.from('products').insert(chunk);
+
+        if (error) {
+            console.error(`Error inserting chunk for ${categoryName}:`, error);
+        } else {
+            console.log(`Inserted chunk ${i / chunkSize + 1} for ${categoryName}`);
+        }
+    }
+}
+
+async function seedMockData() {
+    console.log('⚠️  OPEN-DB NOT FOUND -> SWITCHING TO MOCK MODE');
+    console.log('Generaring high-quality mock data from PREMIUM_IMAGES_MAP...');
+
+    const productsToInsert: any[] = [];
+
+    for (const [key, rawImageUrl] of Object.entries(PREMIUM_IMAGES_MAP)) {
+        // Simple heuristic to guess category and brand from name
+        let categoryId = 'gpu'; // Default
+        if (key.startsWith('i') || key.startsWith('Ryzen')) categoryId = 'cpu';
+
+        let brand = 'NVIDIA';
+        if (key.includes('RX ') || key.includes('Ryzen')) brand = 'AMD';
+        if (key.startsWith('i') || key.startsWith('Arc')) brand = 'Intel';
+
+        const { min, max } = getRandomPrice(categoryId === 'gpu' ? 'GPU' : 'CPU');
+
+        // HOTFIX: Filter broken Amazon links
+        let imageUrl = rawImageUrl;
+        if (imageUrl.includes('amazon')) {
+            imageUrl = CATEGORY_FALLBACKS[categoryId] || CATEGORY_FALLBACKS.default;
+        }
+
+        productsToInsert.push({
+            name: key,
+            brand: brand,
+            model: key,
+            specs: { description: "Mock data generated for MVP testing." },
+            category_id: categoryId,
+            market_price_min: min,
+            market_price_max: max,
+            image_url: imageUrl
+        });
+    }
+
+    // Add some other components manually to fill categories
+    const extraComponents = [
+        { name: 'ASUS ROG Swift 360Hz', brand: 'ASUS', cat: 'monitor', img: CATEGORY_FALLBACKS.monitor },
+        { name: 'Samsung Odyssey G9', brand: 'Samsung', cat: 'monitor', img: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&q=80&w=2070' },
+        { name: 'Corsair RM850x', brand: 'Corsair', cat: 'psu', img: CATEGORY_FALLBACKS.psu },
+        { name: 'NZXT H510 Elite', brand: 'NZXT', cat: 'case', img: CATEGORY_FALLBACKS.case },
+        { name: 'Samsung 990 PRO 2TB', brand: 'Samsung', cat: 'storage', img: CATEGORY_FALLBACKS.storage },
+        { name: 'G.SKILL Trident Z5 32GB', brand: 'G.SKILL', cat: 'ram', img: CATEGORY_FALLBACKS.ram },
+    ];
+
+    for (const item of extraComponents) {
+        const { min, max } = getRandomPrice('default');
+        productsToInsert.push({
+            name: item.name,
+            brand: item.brand,
+            model: item.name,
+            specs: { description: "Mock data generated for MVP testing." },
+            category_id: item.cat,
+            market_price_min: min,
+            market_price_max: max,
+            image_url: item.img
+        });
+    }
+
+    await insertProducts(productsToInsert, "MOCK_DATA");
+    console.log('✅ Mock Seeding completed.');
+}
+
+// --- MAIN SEED FUNCTION ---
+
 async function seed() {
     console.log('Starting seed process...');
     fs.writeFileSync(LOG_FILE, 'Seed Log\n');
 
     if (!fs.existsSync(OPEN_DB_PATH)) {
-        console.error(`open-db directory not found at ${OPEN_DB_PATH}`);
-        process.exit(1);
+        console.log('Clearing existing products...');
+        // Clear products even in mock mode to avoid duplicates
+        const { error: deleteError } = await supabase.from('products').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (deleteError) {
+            console.error('Error clearing products:', deleteError);
+        }
+        await seedMockData();
+        return;
     }
 
     console.log('Clearing existing products...');
@@ -248,6 +335,10 @@ async function seed() {
                 // 2. Try Premium Map
                 if (!imageUrl) {
                     imageUrl = getPremiumImage(name, model);
+                    // HOTFIX: Amazon images are often broken/protected. Fallback to generic if Amazon.
+                    if (imageUrl && imageUrl.includes('amazon')) {
+                        imageUrl = null;
+                    }
                     isPremium = !!imageUrl;
                 }
 
@@ -279,18 +370,7 @@ async function seed() {
 
         if (productsToInsert.length > 0) {
             console.log(`Inserting ${productsToInsert.length} products for ${category}...`);
-
-            const chunkSize = 100;
-            for (let i = 0; i < productsToInsert.length; i += chunkSize) {
-                const chunk = productsToInsert.slice(i, i + chunkSize);
-                const { error } = await supabase.from('products').insert(chunk);
-
-                if (error) {
-                    console.error(`Error inserting chunk for ${category}:`, error);
-                } else {
-                    console.log(`Inserted chunk ${i / chunkSize + 1} for ${category}`);
-                }
-            }
+            await insertProducts(productsToInsert, category);
         } else {
             console.log(`No products found for ${category}`);
         }

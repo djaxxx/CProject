@@ -7,6 +7,15 @@ module.exports = {
 		'./app/**/*.{ts,tsx}',
 		'./src/**/*.{ts,tsx}',
 	],
+	safelist: [
+		// Dynamic color classes used in homepage steps/features
+		'bg-violet-500/10', 'bg-violet-500/20', 'bg-violet-500/30',
+		'bg-cyan-500/10', 'bg-cyan-500/20', 'bg-cyan-500/30',
+		'bg-emerald-500/10', 'bg-emerald-500/20', 'bg-emerald-500/30',
+		'border-violet-500/20', 'border-cyan-500/20', 'border-emerald-500/20',
+		'text-violet-400', 'text-cyan-400', 'text-emerald-400',
+		'shadow-violet-500/30', 'shadow-cyan-500/30', 'shadow-emerald-500/30',
+	],
 	theme: {
 		container: {
 			center: true,
