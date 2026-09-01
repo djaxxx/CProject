@@ -47,6 +47,7 @@ export default async function ProductPage({
                                 sizes="(min-width: 1024px) 50vw, 100vw"
                                 className="object-cover transition-transform duration-700 hover:scale-110"
                                 priority
+                                unoptimized
                             />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center bg-slate-50">
