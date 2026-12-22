@@ -31,7 +31,7 @@ Ce plan interdit tout usage commercial, affiliation comprise. Le site est prêt 
 ### Passer sur Cloudflare Pages
 
 1. Sur https://dash.cloudflare.com : **Workers & Pages**, **Create application**, puis le lien **Pages** en bas de la page, **Import an existing Git repository**. N'autorise que ce dépôt.
-2. Nom du projet : il devient l'adresse, par exemple `rigmarket` donne `rigmarket.pages.dev`. Branche de production : `master`. Commande : `npm run build`. Dossier : `out`.
+2. Nom du projet : il devient l'adresse, par exemple `rigmarket-fr` donne `rigmarket-fr.pages.dev` (`rigmarket` est déjà pris par quelqu'un d'autre). Branche de production : `master`. Commande : `npm run build`. Dossier : `out`.
 3. Quand le nouveau site répond, un seul commit fait la bascule : la nouvelle adresse dans `lib/site.ts`, et dans `vercel.json` la redirection de l'ancien site :
 
    ```json
