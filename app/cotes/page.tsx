@@ -1,34 +1,47 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { FIABILITE, jour, plage } from '@/components/commun'
+import { jour, plage } from '@/components/commun'
+import { ListePrix } from '@/components/liste-prix'
 import { enFourchette } from '@/lib/estimation'
-import { FICHES } from '@/lib/fiches'
-import { MARCHE, valeur } from '@/lib/prix'
+import { GUIDES, RANGS } from '@/lib/guides'
+import { COTES, MARCHE, valeurCm, valeurRam, valeurSsd, type Valeur } from '@/lib/prix'
 
 export const metadata: Metadata = {
   title: "Prix des composants PC d'occasion | RigMarket",
-  description: "Prix de revente des cartes graphiques et processeurs d'occasion, mis à jour chaque jour avec leurs sources.",
+  description: "Prix de revente des cartes graphiques, processeurs, mémoire, SSD et cartes mères d'occasion, mis à jour chaque jour avec leurs sources.",
   alternates: { canonical: '/cotes/' },
 }
 
+const CHIPSETS = [...COTES.filter((c) => c.type === 'cm').map((c) => c.nom), 'B450', 'B660', 'Z690']
+
 export default function Cotes() {
+  const listes: { titre: string; note?: React.ReactNode; lignes: [string, Valeur | null][] }[] = [
+    { titre: 'Mémoire', note: <Link className="lien" href="/cotes/ram/">Évolution et conseils</Link>, lignes: ['DDR4', 'DDR5'].flatMap((t) => [16, 32].map((go): [string, Valeur | null] => [`${t} ${go} Go`, valeurRam(t, go)])) },
+    { titre: 'SSD', lignes: ['NVMe', 'SATA'].flatMap((t) => [500, 1000, 2000].map((go): [string, Valeur | null] => [`${t} ${go >= 1000 ? `${go / 1000} To` : `${go} Go`}`, valeurSsd(t, go)])) },
+    { titre: 'Cartes mères', note: 'Prix courant, tous modèles confondus.', lignes: [...new Set(CHIPSETS)].map((c) => [c, valeurCm(c)]) },
+  ]
   return (
     <div className="max-w-3xl">
       <h1 className="text-3xl font-extrabold tracking-tight">Prix des composants d&apos;occasion</h1>
       <p className="mt-2 text-slate-600">Prix de vente estimés entre particuliers, relevés le {jour(MARCHE.composants.maj)}.</p>
+      <nav className="mt-6" aria-labelledby="t-guides">
+        <h2 id="t-guides" className="text-xl font-bold">Choisir selon son budget ou sa carte mère</h2>
+        <ul className="mt-2 flex flex-wrap gap-x-5">{GUIDES.map((g) => <li key={g.slug}><Link prefetch={false} className="lien inline-block py-1.5" href={`/guides/${g.slug}/`}>{g.court}</Link></li>)}</ul>
+      </nav>
       {(['gpu', 'cpu'] as const).map((type) => (
         <section key={type} className="carte mt-8" aria-labelledby={`t-${type}`}>
           <h2 id={`t-${type}`} className="text-xl font-bold">{type === 'gpu' ? 'Cartes graphiques' : 'Processeurs'}</h2>
+          <ListePrix rangs={RANGS.filter((r) => r.type === type).sort((a, b) => b.milieu - a.milieu)} />
+        </section>
+      ))}
+      {listes.map(({ titre, note, lignes }) => (
+        <section key={titre} className="carte mt-8" aria-labelledby={`t-${titre}`}>
+          <h2 id={`t-${titre}`} className="text-xl font-bold">{titre}</h2>
+          {note && <p className="mt-1 text-sm text-slate-600">{note}</p>}
           <table className="mt-3 w-full text-left">
-            <thead className="text-sm text-slate-600"><tr><th className="py-2 font-semibold">Modèle</th><th className="hidden py-2 font-semibold sm:table-cell">Fiabilité</th><th className="py-2 text-right font-semibold">Prix</th></tr></thead>
+            <thead className="text-sm text-slate-600"><tr><th className="py-2 font-semibold">Modèle</th><th className="py-2 text-right font-semibold">Prix</th></tr></thead>
             <tbody className="divide-y divide-slate-200 border-t border-slate-200">
-              {FICHES.filter((f) => f.type === type).map((f) => ({ ...f, v: valeur(type, f.nom)! })).sort((a, b) => b.v.centre - a.v.centre).map(({ nom, slug, v }) => (
-                <tr key={slug}>
-                  <td className="py-2.5 pr-3"><Link prefetch={false} className="lien" href={`/cotes/${slug}/`}>{nom}</Link></td>
-                  <td className={`hidden py-2.5 text-sm sm:table-cell ${FIABILITE[v.fiabilite].classe}`}>{FIABILITE[v.fiabilite].nom.replace('Fiabilité ', '')}</td>
-                  <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{plage(enFourchette(v))}</td>
-                </tr>
-              ))}
+              {lignes.map(([nom, v]) => v && <tr key={nom}><td className="py-2.5 pr-3">{nom}</td><td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">{plage(enFourchette(v))}</td></tr>)}
             </tbody>
           </table>
         </section>

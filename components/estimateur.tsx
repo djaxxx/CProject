@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { verifier, type Niveau } from '@/lib/compatibilite'
-import { capacite, estimer, historique, liens, lirePrix, manques, nomPiece, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
+import { capacite, estimer, historique, lirePrix, manques, nomPiece, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
 import { cartesGeneriques, NOMS } from '@/lib/lecture'
+import { lienLeboncoin, lienVendus } from '@/lib/marchands'
 import { CAPACITES, CAPACITES_SSD, depuisAdresse, TYPES_RAM, TYPES_SSD, versAdresse } from '@/lib/partage'
 import { slug } from '@/lib/fiches'
 import { MARCHE } from '@/lib/prix'
 import type { Catalogue, Pc, Piece } from '@/lib/types'
 import { Courbe, FIABILITE, jour, Origine, plage } from './commun'
+import { Marchands, Publicite } from './marchands'
 import { Recherche } from './recherche'
 import { Remplir } from './remplir'
 import { Annonce, Avis } from './vente'
@@ -186,7 +188,6 @@ function Choix({ label, valeur, options, nom = String, onChange }: {
 
 function LigneValeur({ ligne, saisie, onSaisie }: { ligne: Ligne; saisie: string; onSaisie: (v: string) => void }) {
   const { nom, valeur } = ligne
-  const l = liens(nom)
   return (
     <li className="py-3">
       <details>
@@ -204,7 +205,7 @@ function LigneValeur({ ligne, saisie, onSaisie }: { ligne: Ligne; saisie: string
         </summary>
         <div className="mt-2 rounded-lg bg-slate-50 p-4 text-sm">
           {valeur?.estimation && <div className="mb-4"><Origine valeur={valeur.estimation} /></div>}
-          <p>Pour affiner, ouvre les <a className="lien" href={l.ebayVendus} target="_blank" rel="noopener noreferrer">ventes terminées sur eBay</a> ou les <a className="lien" href={l.leboncoin} target="_blank" rel="noopener noreferrer">annonces leboncoin</a>, puis note 3 à 5 prix comparables.</p>
+          <p>Pour affiner, ouvre les <a className="lien" href={lienVendus(nom)} target="_blank" rel="noopener noreferrer">ventes terminées sur eBay</a> ou les <a className="lien" href={lienLeboncoin(nom)} target="_blank" rel="noopener noreferrer">annonces leboncoin</a>, puis note 3 à 5 prix comparables.</p>
           <label className="mt-3 block font-semibold">
             <span className="mb-1.5 block">Prix relevés, séparés par une virgule</span>
             <input className="champ font-normal" inputMode="text" placeholder="250, 270, 300" value={saisie} onChange={(e) => onSaisie(e.target.value)} />
@@ -248,9 +249,9 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
           <>
             {communes.map((r) => <p key={r} className="mt-4 text-sm text-amber-900">À vérifier : {r}</p>)}
             {manques(type, pc).map((m) => <p key={m} className="mt-4 text-sm text-amber-900">{m}</p>)}
+            <Publicite className="mt-4" />
             <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
               {(tout ? liste : liste.slice(0, 4)).map((p) => {
-                const l = liens(p.nom)
                 const memoire = type === 'gpu' ? catalogue.gpu.find((g) => g.nom === p.nom)?.memoire : null
                 const cout = actuel && { bas: Math.max(0, p.valeur.bas - actuel.haut), haut: Math.max(0, p.valeur.haut - actuel.bas) }
                 return (
@@ -262,16 +263,13 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
                     <p className="mt-0.5 text-sm text-slate-600">{memoire ? `${memoire} Go de mémoire · ` : ''}{FIABILITE[p.valeur.estimation!.fiabilite].nom}</p>
                     {cout && <p className="mt-0.5 text-sm text-slate-600">{plage(cout)} après revente de ta pièce actuelle</p>}
                     {p.reserves.filter((r) => !communes.includes(r.texte)).map((r) => <p key={r.texte} className="mt-1 text-sm text-amber-900">À vérifier : {r.texte}</p>)}
-                    <p className="mt-2 flex gap-5 text-sm">
-                      <a className="lien py-1" href={l.leboncoin} target="_blank" rel="noopener noreferrer">Voir sur leboncoin</a>
-                      <a className="lien py-1" href={l.ebay} target="_blank" rel="noopener noreferrer">Voir sur eBay</a>
-                    </p>
+                    <Marchands nom={p.nom} origine="estimation" className="mt-2" />
                   </li>
                 )
               })}
             </ul>
             {liste.length > 4 && !tout && <button type="button" className="lien min-h-11" onClick={() => setTout(true)}>Afficher les {liste.length - 4} autres</button>}
-            <p className="mt-3 text-sm text-slate-600">Classées par prix, pas par performance. Seuls les modèles cotés apparaissent.</p>
+            <p className="mt-3 text-sm text-slate-600">Classées par prix, pas par performance. Seuls les modèles dont le prix est connu ou calculable apparaissent.</p>
           </>
         )}
     </section>

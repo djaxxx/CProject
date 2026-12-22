@@ -11,7 +11,7 @@ const cat = Object.fromEntries(['cpu', 'cm', 'gpu', 'boitier'].map((f) => [f, ch
 const FICHIER: Fichier = {
   sources: SOURCES,
   cotes: [
-    { type: 'gpu', nom: 'GeForce RTX 3070', prix: 350, mois: '2026-12', source: 'flipdeal', n: 100 },
+    { type: 'gpu', nom: 'GeForce RTX 3070', prix: 350, mois: '2026-12', source: 'racingtech', n: 100 },
     { type: 'cpu', nom: 'AMD Ryzen 5 5600X', prix: 120, mois: '2026-10', source: 'zeus' },
   ],
 }
@@ -28,13 +28,13 @@ test('chaque écriture courante est reconnue', () => {
 })
 
 test('ajout, remplacement par source et médiane des prix répétés', () => {
-  const { fichier, acceptees, refusees } = ajouter(corps('FlipDeal', 'RTX 3070 ; 330 €\n- Ryzen 5 5600X ; 100\nRyzen 5 5600X ; 120\nRyzen 5 5600X: 130'), FICHIER, cat, '2027-03')
+  const { fichier, acceptees, refusees } = ajouter(corps('racingtech.fr', 'RTX 3070 ; 330 €\n- Ryzen 5 5600X ; 100\nRyzen 5 5600X ; 120\nRyzen 5 5600X: 130'), FICHIER, cat, '2027-03')
   assert.deepEqual(refusees, [])
   assert.equal(acceptees.length, 2)
   assert.deepEqual(fichier.cotes, [
-    { type: 'gpu', nom: 'GeForce RTX 3070', prix: 330, mois: '2027-03', source: 'flipdeal' },
+    { type: 'gpu', nom: 'GeForce RTX 3070', prix: 330, mois: '2027-03', source: 'racingtech' },
     { type: 'cpu', nom: 'AMD Ryzen 5 5600X', prix: 120, mois: '2026-10', source: 'zeus' },
-    { type: 'cpu', nom: 'AMD Ryzen 5 5600X', prix: 120, mois: '2027-03', source: 'flipdeal', n: 3 },
+    { type: 'cpu', nom: 'AMD Ryzen 5 5600X', prix: 120, mois: '2027-03', source: 'racingtech', n: 3 },
   ])
   assert.equal(FICHIER.cotes.length, 2)
 })
@@ -46,7 +46,7 @@ test('saisies douteuses refusées avec une explication, sans bloquer les autres'
   assert.match(refusees[0], /trop loin/)
   assert.match(refusees[2], /mémoire/)
   assert.ok(!/[<>@]/.test(refusees.join('')))
-  for (const [s, c] of [['Inconnue', 'RTX 3070 ; 300'], ['FlipDeal', ''], ['FlipDeal', 'B550 ; 90\n'.repeat(101)]]) {
+  for (const [s, c] of [['Inconnue', 'RTX 3070 ; 300'], ['racingtech.fr', ''], ['racingtech.fr', 'B550 ; 90\n'.repeat(101)]]) {
     const r = ajouter(corps(s, c), FICHIER, cat, '2027-01')
     assert.equal(r.refusees.length, 1)
     assert.equal(r.fichier, FICHIER)

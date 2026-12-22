@@ -59,7 +59,7 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
     await compat.getByText(/BIOS doit être récent/).waitFor()
     assert.equal(await compat.getByText('Incompatible').count(), 0)
     await choisir(page, 'Boîtier', 'meshify c')
-    await valeur.getByText("1 pièce sans prix n'est pas comptée.").waitFor()
+    await valeur.getByText(/pièces? sans prix/).first().waitFor()
 
     const ram = valeur.getByRole('listitem').filter({ hasText: 'DDR4 32 Go' })
     await ram.getByText('Voir les sources ou affiner').click()
@@ -132,10 +132,10 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
   test(`pages de prix et mentions : ${nom}`, async () => {
     const { page, erreurs } = await ouvrir(largeur)
     await page.goto(`${base}/cotes/`)
-    assert.ok(await page.getByRole('row').count() > 70)
+    assert.ok(await page.getByRole('row').count() > 100)
     await capturer(page, `${nom}-cotes`)
     assert.ok(await deborde(page) <= 0)
-    await page.getByRole('link', { name: 'AMD Ryzen 5 5600X' }).click()
+    await page.getByRole('link', { name: 'AMD Ryzen 5 5600X', exact: true }).click()
     await page.getByRole('heading', { level: 1, name: /5600X/ }).waitFor()
     await page.getByText(/B550/).first().waitFor()
     await capturer(page, `${nom}-fiche`)
@@ -143,6 +143,15 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
     await page.getByRole('link', { name: 'Estimer un PC avec cette pièce' }).click()
     await page.getByRole('combobox', { name: 'Processeur' }).waitFor()
     assert.match(await page.getByRole('combobox', { name: 'Processeur' }).inputValue(), /5600X/)
+    for (const chemin of ['/cotes/ram/', '/cotes/rtx-3070/', '/guides/carte-graphique-occasion-moins-de-300-euros/', '/guides/processeur-am4-occasion/']) {
+      await page.goto(base + chemin)
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      // Sans compte partenaire, aucun lien n'est rémunéré ni annoncé comme tel.
+      assert.equal(await page.getByText(/publicité/i).count(), 0)
+      assert.ok(await page.getByRole('link', { name: 'Voir sur eBay' }).count() >= 1, chemin)
+      await capturer(page, `${nom}-${chemin.split('/').at(-2)}`)
+      assert.ok(await deborde(page) <= 0, chemin)
+    }
     await page.goto(`${base}/mentions/`)
     await page.getByRole('heading', { name: 'Vie privée' }).waitFor()
     await capturer(page, `${nom}-mentions`)

@@ -1,12 +1,17 @@
 import { verifierGeneration } from './generations'
-import { modelesCotes } from './prix'
+import { PERFORMANCES } from './modele'
+import { modelesCotes, valeur } from './prix'
 import type { CarteMere, Cpu } from './types'
 
 /** « GeForce RTX 3070 » devient « rtx-3070 ». */
 export const slug = (nom: string) => nom.replace(/^(GeForce|Radeon|AMD|Intel) /, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 export type Fiche = { type: 'gpu' | 'cpu'; nom: string; slug: string }
-export const FICHES: Fiche[] = (['gpu', 'cpu'] as const).flatMap((type) => modelesCotes(type).map((nom) => ({ type, nom, slug: slug(nom) })))
+/** Un processeur au prix seulement calculé n'a sa page que s'il est répandu, pour ne pas multiplier les pages creuses. */
+const MESURES_PAGE = 100
+export const FICHES: Fiche[] = (['gpu', 'cpu'] as const).flatMap((type) => modelesCotes(type)
+  .filter((nom) => type === 'gpu' || !valeur(type, nom)!.voisins || PERFORMANCES.cpu[nom][1] >= MESURES_PAGE)
+  .map((nom) => ({ type, nom, slug: slug(nom) })))
 
 export type Chipsets = { ok: string[]; attention: string[]; incompatible: string[] }
 

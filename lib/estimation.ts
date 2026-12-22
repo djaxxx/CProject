@@ -103,13 +103,6 @@ export function proposer(type: 'gpu' | 'cpu', pc: Pc, budget: number, catalogue:
   }).sort((a, b) => milieu(b.valeur) - milieu(a.valeur))
 }
 
-const requete = (nom: string) => encodeURIComponent(nom.replace(/^(AMD|Intel|GeForce|Radeon) /, ''))
-export const liens = (nom: string) => ({
-  leboncoin: `https://www.leboncoin.fr/recherche?text=${requete(nom)}`,
-  ebay: `https://www.ebay.fr/sch/i.html?_nkw=${requete(nom)}`,
-  ebayVendus: `https://www.ebay.fr/sch/i.html?_nkw=${requete(nom)}&LH_Sold=1&LH_Complete=1`,
-})
-
 /** Ce qui manque pour contrôler complètement une future pièce de ce type. */
 export function manques(type: 'gpu' | 'cpu', pc: Pc): string[] {
   if (type === 'cpu') return pc.cm ? (pc.cm.socket ? [] : ['Le socket de ta carte mère est absent du catalogue.']) : ['Ajoute ta carte mère pour confirmer la compatibilité.']

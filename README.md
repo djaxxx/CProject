@@ -20,14 +20,39 @@ En cas de problème durable, un ticket « RigMarket : intervention nécessaire �
 
 ## Ce qui reste à faire à la main
 
-- **Tous les trois à cinq mois** : ajouter quelques prix d'occasion récents avec [ce formulaire](https://github.com/djaxxx/CProject/issues/new?template=cotes.yml), sans toucher au code. Un ticket le rappelle. Seul le propriétaire du dépôt est pris en compte. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
+- **Tous les trois à cinq mois** : ajouter quelques prix d'occasion récents avec [ce formulaire](https://github.com/djaxxx/CProject/issues/new?template=cotes.yml), sans toucher au code. Un ticket le rappelle. Seul le propriétaire du dépôt est pris en compte. Les alimentations n'ont pas encore de prix : c'est le premier relevé à faire. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
 
 ## Mise en ligne
 
-Le dépôt est relié à Vercel, plan gratuit : chaque commit sur la branche par défaut est publié sur https://c-project-xi.vercel.app, relevés de prix compris. Deux conditions pour que cela reste vrai :
+Le dépôt est relié à Vercel, plan gratuit : chaque commit sur la branche par défaut est publié sur https://c-project-xi.vercel.app, relevés de prix compris. Le dépôt doit rester public, sinon le plan gratuit refuse les commits du robot.
 
-- **Dépôt public.** Avec un dépôt privé, le plan gratuit refuse les commits du robot, donc les prix du jour.
-- **Usage non commercial.** Avant toute publicité, affiliation ou vente, déplace le site vers Cloudflare Pages, gratuit lui aussi : projet Pages **relié à Git**, commande `npm run build`, dossier `out`. Change ensuite l'adresse et l'hébergeur dans `lib/site.ts`.
+Ce plan interdit tout usage commercial, affiliation comprise. Le site est prêt pour Cloudflare Pages, gratuit et sans cette limite.
+
+### Passer sur Cloudflare Pages
+
+1. Sur https://dash.cloudflare.com : **Workers & Pages**, **Create application**, puis le lien **Pages** en bas de la page, **Import an existing Git repository**. N'autorise que ce dépôt.
+2. Nom du projet : il devient l'adresse, par exemple `rigmarket` donne `rigmarket.pages.dev`. Branche de production : `master`. Commande : `npm run build`. Dossier : `out`.
+3. Quand le nouveau site répond, un seul commit fait la bascule : la nouvelle adresse dans `lib/site.ts`, et dans `vercel.json` la redirection de l'ancien site :
+
+   ```json
+   "redirects": [{ "source": "/(.*)", "destination": "https://NOUVELLE-ADRESSE/$1", "permanent": true }]
+   ```
+
+   Un test refuse l'un sans l'autre. Garde le projet Vercel : il ne sert plus qu'à rediriger.
+
+## Gagner de l'argent
+
+Les liens d'achat vers eBay peuvent rapporter une commission. Ils sont ordinaires tant que rien n'est configuré. Pour les activer, ajoute ces variables dans le projet Cloudflare (**Settings**, **Variables and Secrets**), puis relance un déploiement :
+
+| Variable | Contenu |
+|---|---|
+| `EBAY_CAMPAGNE` | numéro de campagne [eBay Partner Network](https://partnernetwork.ebay.com/solutions/joining-the-ebay-partner-network) |
+| `EDITEUR_NOM` | prénom, nom, puis « EI » |
+| `EDITEUR_ADRESSE`, `EDITEUR_TELEPHONE`, `EDITEUR_COURRIEL`, `EDITEUR_SIREN` | mentions obligatoires d'un site professionnel, affichées sur `/mentions/` |
+
+Les liens portent alors la mention « publicité » et les mentions légales changent seules. La construction échoue, et l'ancienne version reste en ligne, si une mention manque ou si le site est encore chez Vercel. Il faut avoir déclaré une micro-entreprise avant le premier revenu.
+
+`GOOGLE_VERIFICATION` accepte le code de la balise de Google Search Console, pour suivre l'arrivée des visiteurs sans rien installer sur le site.
 
 ## Développer
 
@@ -45,11 +70,14 @@ npm run prix              # relève les prix du jour
 
 ## Comment un prix est calculé
 
-1. `lib/cotes.json` contient des cotes d'occasion publiées, datées et sourcées. Ces sites n'autorisent pas la reprise de leurs tableaux : on n'y prélève que quelques chiffres isolés, toujours cités.
+1. `lib/cotes.json` contient des cotes d'occasion publiées, datées et sourcées. Seules y figurent des sources qui acceptent la citation, avec quelques chiffres isolés. N'y ajoute pas FlipDeal, Xyrotek ni JeChange : ils interdisent toute reprise sans accord écrit.
 2. `public/donnees/marche.json` contient l'évolution du marché du neuf : l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et le [baromètre RamRadar](https://www.ramradar.fr/barometre-prix-ram) (citation de la source demandée).
-3. `lib/prix.ts` ramène chaque cote à aujourd'hui avec cet indice, prend la médiane et en déduit une fourchette et une fiabilité. Sans cote, une pièce encore en rayon est estimée d'après son prix neuf. Sans rien, elle n'est pas chiffrée.
+3. `lib/prix.ts` ramène chaque cote à aujourd'hui avec cet indice, prend la médiane et en déduit une fourchette et une fiabilité. Sans cote, une pièce encore en rayon est estimée d'après son prix neuf.
+4. Sans cote ni prix neuf, `lib/modele.ts` calcule le prix d'une carte graphique ou d'un processeur à partir des modèles comparables : régression sur la vitesse, la marque et la mémoire, corrigée par l'écart constaté sur les voisins. Hors de la zone couverte par des modèles cotés, la pièce n'est pas chiffrée.
 
-`tests/prix.test.ts` compare le résultat à des cotes témoins qui ne servent pas au calcul.
+Les vitesses de `lib/performances.json` viennent de [Blender Open Data](https://opendata.blender.org/) (CC0). Elles changent peu : `npm run performances` une fois par an suffit, ou à la sortie d'une nouvelle génération. Elles servent au prix, pas à classer les cartes en jeu.
+
+`tests/prix.test.ts` cache tour à tour chaque cote et vérifie que le calcul la retrouve. Au 22 décembre 2026, l'écart médian est de 9 % pour les cartes graphiques et de 14 % pour les processeurs.
 
 ### Garde-fous du relevé (`lib/maj.ts`)
 

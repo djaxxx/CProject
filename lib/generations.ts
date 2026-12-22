@@ -21,7 +21,7 @@ const ARCHI_INTEL: Record<string, number> = {
 }
 
 /** « i5-9600K » donne 9, « i7-12700 » donne 12. Sinon, la génération vient de l'architecture. */
-export function generationIntel(cpu: Cpu): number | null {
+export function generationIntel(cpu: Pick<Cpu, 'nom' | 'arch'>): number | null {
   const n = /\bi[3579]-(\d{4,5})/.exec(cpu.nom)?.[1]
   if (n) return Number(n.slice(0, n.length - 3))
   return ARCHI_INTEL[cpu.arch ?? ''] ?? null

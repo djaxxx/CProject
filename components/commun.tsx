@@ -12,7 +12,9 @@ export const FIABILITE: Record<Fiabilite, { nom: string; classe: string }> = {
   faible: { nom: 'Fiabilité faible', classe: 'text-amber-800' },
 }
 
-/** D'où vient l'estimation : les cotes citées, ou le prix neuf. */
+export const sansMarque = (nom: string) => nom.replace(/^(GeForce|Radeon|AMD|Intel Core|Intel) /, '')
+
+/** D'où vient l'estimation : les cotes citées, un calcul, ou le prix neuf. */
 export function Origine({ valeur }: { valeur: Valeur }) {
   return (
     <>
@@ -26,7 +28,10 @@ export function Origine({ valeur }: { valeur: Valeur }) {
               return <li key={`${c.source}-${c.mois}`}><span className="tabular-nums">{euros(c.prix)}</span> en {mois(c.mois)}, <a className="lien" href={s.url} target="_blank" rel="noopener noreferrer">{s.nom}</a> ({c.nature ?? s.nature})</li>
             })}
           </ul>
+          {valeur.confirmee && <p className="mt-1">Prix confirmé par un calcul fait sans cette cote, d&apos;après des modèles comparables.</p>}
         </>
+      ) : valeur.voisins ? (
+        <p>Pas de cote publiée pour ce modèle. Prix calculé par RigMarket d&apos;après sa performance (<a className="lien" href={SOURCES_MARCHE.performances.url} target="_blank" rel="noopener noreferrer">{SOURCES_MARCHE.performances.nom}</a>) et le prix de modèles comparables : {valeur.voisins.map(sansMarque).join(', ')}.</p>
       ) : valeur.neuf && (
         <p>Aucune cote publiée retenue. Estimation tirée du prix neuf : {euros(valeur.neuf.prix)} en {mois(valeur.neuf.mois)} (<a className="lien" href={SOURCES_MARCHE.composants.url} target="_blank" rel="noopener noreferrer">{SOURCES_MARCHE.composants.nom}</a>).</p>
       )}

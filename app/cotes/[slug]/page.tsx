@@ -1,10 +1,15 @@
 import type { Metadata } from 'next'
 import fs from 'node:fs'
 import Link from 'next/link'
-import { Courbe, FIABILITE, jour, Origine, plage } from '@/components/commun'
-import { enFourchette, historique, liens } from '@/lib/estimation'
-import { chipsetsPour, FICHES } from '@/lib/fiches'
+import { Courbe, euros, FIABILITE, jour, Origine, plage } from '@/components/commun'
+import { Ariane } from '@/components/liste-prix'
+import { Marchands, Publicite } from '@/components/marchands'
+import { prixDeVente } from '@/lib/annonce'
+import { enFourchette, historique } from '@/lib/estimation'
+import { chipsetsPour, FICHES, type Fiche } from '@/lib/fiches'
+import { cpuPour, GUIDES, memePrix, RANGS, type Rang } from '@/lib/guides'
 import { MARCHE, valeur } from '@/lib/prix'
+import { SITE } from '@/lib/site'
 import type { CarteMere, Cpu, Gpu } from '@/lib/types'
 
 const lire = <T,>(f: string): T[] => JSON.parse(fs.readFileSync(`public/donnees/${f}.json`, 'utf8'))
@@ -27,16 +32,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function Fiche({ params }: Props) {
+export default async function PageFiche({ params }: Props) {
   const f = await trouver(params)
   const v = valeur(f.type, f.nom)!
   const fourchette = enFourchette(v)
-  const l = liens(f.nom)
+  const { affiche, plancher } = prixDeVente(fourchette)
   const adresse = `/#${new URLSearchParams({ [f.type]: f.nom })}`
   return (
     <article className="max-w-2xl space-y-6">
       <div>
-        <Link href="/cotes/" className="lien text-sm">Tous les prix</Link>
+        <Ariane base={SITE.url} page={`${f.nom} d'occasion`} chemin={`/cotes/${f.slug}/`} />
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{f.nom} d&apos;occasion</h1>
       </div>
       <section className="carte" aria-labelledby="t-prix">
@@ -46,16 +51,38 @@ export default async function Fiche({ params }: Props) {
         <div className="mt-5"><Courbe titre="Évolution estimée" points={historique([{ piece: f.type, nom: f.nom, valeur: fourchette }])} /></div>
         <div className="mt-5 text-sm"><Origine valeur={v} /></div>
         <p className="mt-5"><Link href={adresse} className="inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">Estimer un PC avec cette pièce</Link></p>
-        <p className="mt-3 flex flex-wrap gap-x-5 text-sm">
-          <a className="lien py-1" href={l.leboncoin} target="_blank" rel="noopener noreferrer">Voir sur leboncoin</a>
-          <a className="lien py-1" href={l.ebay} target="_blank" rel="noopener noreferrer">Voir sur eBay</a>
-        </p>
+      </section>
+      <section className="carte" aria-labelledby="t-negocier">
+        <h2 id="t-negocier" className="text-xl font-bold">Acheter ou vendre au bon prix</h2>
+        <p className="mt-2 text-slate-700">Pour vendre, affiche {euros(affiche)} et évite de descendre sous {euros(plancher)}. Pour acheter, un prix sous {euros(fourchette.bas)} est une bonne affaire si la pièce est testée devant toi, et au-delà de {euros(fourchette.haut)}, mieux vaut négocier.</p>
+        <Publicite className="mt-3" />
+        <Marchands nom={f.nom} origine={f.slug} className="mt-2" />
       </section>
       <section className="carte" aria-labelledby="t-compat">
         <h2 id="t-compat" className="text-xl font-bold">Compatibilité</h2>
         {f.type === 'gpu' ? <CompatGpu gpu={lire<Gpu>('gpu').find((x) => x.nom === f.nom)!} /> : <CompatCpu cpu={lire<Cpu>('cpu').find((x) => x.nom === f.nom)!} />}
       </section>
+      <Voisins fiche={f} />
     </article>
+  )
+}
+
+/** Modèles au même prix et guides où celui-ci figure. */
+function Voisins({ fiche }: { fiche: Fiche }) {
+  const socket = fiche.type === 'cpu' ? GUIDES.find((g) => g.type === 'socket' && cpuPour(g.socket).some((r) => r.nom === fiche.nom)) : undefined
+  const moi = RANGS.find((r) => r.nom === fiche.nom)!
+  const guide = socket ?? GUIDES.find((g) => g.type === 'budget' && fiche.type === 'gpu' && moi.milieu <= g.budget)
+  const candidats: Rang[] = socket?.type === 'socket' ? cpuPour(socket.socket) : RANGS
+  return (
+    <section className="carte" aria-labelledby="t-voisins">
+      <h2 id="t-voisins" className="text-xl font-bold">Au même prix</h2>
+      <ul className="mt-3 divide-y divide-slate-200 border-y border-slate-200">
+        {memePrix(fiche.nom, candidats).map((r) => (
+          <li key={r.slug} className="flex justify-between gap-4 py-2.5"><Link prefetch={false} className="lien" href={`/cotes/${r.slug}/`}>{r.nom}</Link><span className="font-semibold whitespace-nowrap tabular-nums">{plage(r.prix)}</span></li>
+        ))}
+      </ul>
+      {guide && <p className="mt-3 text-sm"><Link prefetch={false} className="lien" href={`/guides/${guide.slug}/`}>{guide.titre}</Link></p>}
+    </section>
   )
 }
 

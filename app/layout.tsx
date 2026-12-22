@@ -9,6 +9,9 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: 'RigMarket : combien vaut ce PC ?',
+  openGraph: { siteName: SITE.nom, locale: 'fr_FR', type: 'website' },
+  twitter: { card: 'summary_large_image' },
+  ...(process.env.GOOGLE_VERIFICATION && { verification: { google: process.env.GOOGLE_VERIFICATION } }),
   description: "Estime un PC d'occasion pièce par pièce, vérifie si une annonce est au bon prix et trouve des pièces compatibles. Gratuit et sans compte.",
 }
 

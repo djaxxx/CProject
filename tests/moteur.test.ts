@@ -82,7 +82,7 @@ test('lecture des prix saisis et médiane', () => {
 })
 
 test('un PC courant est chiffré en entier, une pièce sans prix est signalée', () => {
-  const pc: Pc = { gpu: gpu('GeForce RTX 3070'), cpu: cpu('AMD Ryzen 5 5600X'), cm: cm('B550'), ramType: 'DDR4', ramGo: 32, alim: 650 }
+  const pc: Pc = { gpu: gpu('GeForce RTX 3070'), cpu: cpu('AMD Ryzen 5 5600X'), cm: cm('B550'), ramType: 'DDR4', ramGo: 32 }
   const e = estimer(pc, {})
   assert.equal(e.sansPrix, 0)
   assert.ok(e.bas > 0 && e.bas < e.haut)

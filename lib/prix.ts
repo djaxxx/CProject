@@ -1,18 +1,21 @@
 import marcheJson from '../public/donnees/marche.json'
 import { mediane, moisEntre } from './calcul'
 import cotesJson from './cotes.json'
+import { PERFORMANCES, predire, type Ancre } from './modele'
 import type { Marche, ParMois } from './types'
 
 /**
- * Prix d'une pièce d'occasion, à partir de deux ingrédients :
+ * Prix d'une pièce d'occasion, à partir de trois ingrédients :
  *  - des cotes publiées et datées (cotes.json), ajoutées à la main ;
- *  - l'évolution du marché du neuf depuis cette date (marche.json), relevée chaque jour.
+ *  - l'évolution du marché du neuf depuis cette date (marche.json), relevée chaque jour ;
+ *  - pour les modèles sans cote, un calcul d'après la performance et les modèles voisins (modele.ts).
  */
 export const MARCHE = marcheJson as Marche
 export const SOURCES = cotesJson.sources
 export const SOURCES_MARCHE = {
   composants: { nom: 'Indice LaBonneConfig des prix', url: 'https://labonneconfig.fr/indice-prix-gpu-cpu' },
   memoire: { nom: 'Baromètre RamRadar', url: 'https://www.ramradar.fr/barometre-prix-ram' },
+  performances: { nom: 'Blender Open Data', url: 'https://opendata.blender.org/' },
 }
 type Source = keyof typeof SOURCES
 export type TypeCote = 'gpu' | 'cpu' | 'ram' | 'ssd' | 'cm' | 'alim'
@@ -27,13 +30,17 @@ export type Valeur = {
   cotes: Cote[]; neuf?: { prix: number; mois: string }
   /** Explique une valeur déduite d'une pièce voisine. */
   deduit?: string
+  /** Le calcul fait sans la cote arrive au même prix. */
+  confirmee?: boolean
+  /** Modèles comparables dont le prix a servi au calcul, faute de cote. */
+  voisins?: string[]
 }
 
 type Famille = 'gpu' | 'cpu' | 'DDR4' | 'DDR5'
 
 /**
- * Part de la variation du neuf que suit l'occasion. Cartes graphiques : 0,8, mesuré entre octobre
- * et décembre 2026 sur six modèles (voir tests/prix.test.ts).
+ * Part de la variation du neuf que suit l'occasion. Celle des cartes graphiques réagit un peu moins :
+ * 0,8, constaté entre octobre et décembre 2026.
  */
 export const SENSIBILITE: Record<Famille, number> = { gpu: 0.8, cpu: 1, DDR4: 1, DDR5: 1 }
 /** Une carte graphique se vend en moyenne 12 % sous le prix des annonces. Aucun écart net pour le reste. */
@@ -72,7 +79,8 @@ function prixNeuf(type: TypeCote, nom: string, marche: Marche) {
   return type === 'gpu' || type === 'cpu' ? Object.values(marche.composants.neufs).find((n) => n.type === type && n.noms.includes(nom)) : undefined
 }
 
-export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COTES): Valeur | null {
+/** Prix appuyé sur une cote ou sur le prix neuf de la pièce elle-même. */
+function valeurDirecte(type: TypeCote, nom: string, marche: Marche, cotes: Cote[]): Valeur | null {
   const f = famille(type, nom)
   const siennes = cotes.filter((c) => c.type === type && c.nom === nom)
   const neuf = prixNeuf(type, nom, marche)
@@ -109,6 +117,47 @@ export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COT
   }
 }
 
+/** Écart au-delà duquel le calcul ne confirme plus une cote. */
+const ACCORD = 0.2
+
+const memoire = new WeakMap<Marche, WeakMap<Cote[], Partial<Record<'gpu' | 'cpu', Ancre[]>>>>()
+/** Tous les modèles dont le prix est connu directement : ils servent de points d'appui au calcul. */
+function ancres(type: 'gpu' | 'cpu', marche: Marche, cotes: Cote[]): Ancre[] {
+  const parCotes = memoire.get(marche) ?? new WeakMap()
+  memoire.set(marche, parCotes)
+  const connues = parCotes.get(cotes) ?? {}
+  parCotes.set(cotes, connues)
+  return connues[type] ??= nomsDirects(type, marche, cotes).map((nom) => ({ nom, prix: valeurDirecte(type, nom, marche, cotes)!.centre }))
+}
+const nomsDirects = (type: 'gpu' | 'cpu', marche: Marche, cotes: Cote[]) => [...new Set([
+  ...cotes.filter((c) => c.type === type).map((c) => c.nom),
+  ...Object.values(marche.composants.neufs).filter((n) => n.type === type).flatMap((n) => n.noms),
+])].filter((nom) => valeurDirecte(type, nom, marche, cotes))
+
+export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COTES): Valeur | null {
+  const directe = valeurDirecte(type, nom, marche, cotes)
+  if (type !== 'gpu' && type !== 'cpu') return directe
+  // Une cote récente et seule devient fiable si le calcul, fait sans elle, arrive au même prix.
+  if (directe && (directe.fiabilite !== 'moyenne' || !directe.cotes.length)) return directe
+  const p = predire(type, nom, ancres(type, marche, cotes))
+  if (directe) {
+    const recente = moisEntre(directe.cotes.map((c) => c.mois).sort().at(-1)!, moisConnus(type, marche).at(-1)!) <= 6
+    return p && p.appui >= 1 && recente && Math.abs(p.centre / directe.centre - 1) <= ACCORD ? { ...directe, fiabilite: 'bonne', confirmee: true } : directe
+  }
+  // Un Core « F » est le même processeur sans partie graphique : il suit la cote de son jumeau.
+  const jumeau = type === 'cpu' && nom.startsWith('Intel') && !nom.endsWith('KS') ? (nom.endsWith('F') ? nom.slice(0, -1) : `${nom}F`) : null
+  const j = jumeau && valeurDirecte(type, jumeau, marche, cotes)
+  if (j && j.cotes.length) return { ...j, bas: j.bas * 0.9, fiabilite: 'moyenne', deduit: `Même puce que le ${jumeau!.replace(/^Intel Core /, '')}, ${nom.endsWith('F') ? 'sans' : 'avec'} partie graphique.` }
+  if (!p) return null
+  // Calcul vérifié sur les modèles cotés : voir « le calcul retrouve les cotes » dans tests/prix.test.ts.
+  const fiabilite: Fiabilite = type === 'gpu' && p.appui >= 1 ? 'moyenne' : 'faible'
+  const largeur = fiabilite === 'moyenne' ? 0.2 : 0.28
+  const neuf = prixNeuf(type, nom, marche)
+  const plafond = neuf ? neuf.prix * 0.95 : Infinity
+  const centre = Math.min(p.centre, plafond * 0.9)
+  return { centre, bas: centre * (1 - largeur), haut: Math.min(centre * (1 + largeur), plafond), fiabilite, cotes: [], neuf: neuf && { prix: neuf.prix, mois: neuf.mois }, voisins: p.voisins }
+}
+
 const inferieure = (type: 'ram' | 'ssd' | 'alim', valeurs: number[], cible: number) =>
   valeurs.filter((v) => v <= cible).sort((a, b) => b - a)[0] ?? (type === 'alim' ? undefined : Math.min(...valeurs))
 
@@ -136,14 +185,15 @@ export function valeurAlim(watts: number, cotes = COTES): Valeur | null {
 
 export function valeurCm(chipset: string | null): Valeur | null {
   const v = chipset ? valeur('cm', chipset) : null
-  return v && { ...v, deduit: `Prix courant d'une carte mère ${chipset}, tous modèles confondus.` }
+  if (v) return { ...v, deduit: `Prix courant d'une carte mère ${chipset}, tous modèles confondus.` }
+  const suivant = GENERATION_SUIVANTE[chipset ?? '']
+  const s = suivant && valeur('cm', suivant)
+  return s ? { ...s, centre: s.centre * 0.8, bas: s.centre * 0.55, haut: s.centre, fiabilite: 'faible', deduit: `Pas de cote pour ce chipset. Estimé 20 % sous la ${suivant}, sa remplaçante.` } : null
 }
+/** Même gamme, génération d'après. */
+const GENERATION_SUIVANTE: Record<string, string> = { B450: 'B550', B660: 'B760', Z690: 'Z790', A320: 'A520' }
 
 /** Tous les modèles qui ont un prix, pour les propositions et les pages de cotes. */
-export function modelesCotes(type: 'gpu' | 'cpu', marche = MARCHE): string[] {
-  const noms = new Set([
-    ...COTES.filter((c) => c.type === type).map((c) => c.nom),
-    ...Object.values(marche.composants.neufs).filter((n) => n.type === type).flatMap((n) => n.noms),
-  ])
-  return [...noms].filter((n) => valeur(type, n, marche))
+export function modelesCotes(type: 'gpu' | 'cpu', marche = MARCHE, cotes = COTES): string[] {
+  return [...new Set([...nomsDirects(type, marche, cotes), ...Object.keys(PERFORMANCES[type])])].filter((n) => valeur(type, n, marche, cotes))
 }
