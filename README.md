@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RigMarket
 
-## Getting Started
+« Combien vaut mon PC, et quelle pièce d'occasion ira dedans ? »
 
-First, run the development server:
+Site entièrement statique : ni serveur, ni base de données, ni compte. La configuration tient dans l'adresse de la page.
+
+## Développer
+
+Node 22 ou plus récent.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test
+npm run typecheck
+npm run build      # écrit le site dans out/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Mettre en ligne gratuitement (Cloudflare Pages)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Dans Cloudflare, **Workers & Pages**, crée un projet Pages relié à ce dépôt :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- commande de build : `npm run build`
+- dossier de sortie : `out`
+- variable d'environnement : `NODE_VERSION` = `22`
 
-## Learn More
+Le plan Hobby de Vercel est à éviter si le site devient commercial.
 
-To learn more about Next.js, take a look at the following resources:
+## Mettre à jour les prix (une fois par mois)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Recopie dans `lib/prix.json` les prix neufs de l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et change la date `releve`. Les noms doivent exister dans `public/donnees` : `npm test` le vérifie.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Les décotes sont dans `lib/estimation.ts` (`PARTS`). Elles sont calées sur 13 cotes publiées par [zeus-pc.com](https://zeus-pc.com/argus-occasion/) (octobre 2026) et [okaz-ia.fr](https://www.okaz-ia.fr/prix/rtx-3070) (décembre 2026). Ce sont des ordres de grandeur, à recaler régulièrement.
 
-## Deploy on Vercel
+## Catalogue des pièces
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`public/donnees` vient de [BuildCores OpenDB](https://github.com/buildcores/buildcores-open-db), commit `a3795382f9` du 7 septembre 2026, sous licence ODC-By 1.0.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**N'importe pas une version plus récente** : depuis octobre 2026, la base est sous licence non commerciale (CC BY-NC-SA 4.0). Pour régénérer les fichiers : `npm run catalogue -- <dossier open-db>`.

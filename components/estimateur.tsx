@@ -1,0 +1,246 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { verifier, type Niveau } from '@/lib/compatibilite'
+import { estimer, liens, lirePrix, manques, proposer, SOURCE_PRIX, type Fourchette, type Ligne } from '@/lib/estimation'
+import { CAPACITES, depuisAdresse, TYPES_RAM, versAdresse } from '@/lib/partage'
+import type { Catalogue, Pc, Piece } from '@/lib/types'
+import { Recherche } from './recherche'
+
+const euros = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+const plage = ({ bas, haut }: { bas: number; haut: number }) => (bas === haut ? euros(bas) : `${euros(bas)} à ${euros(haut)}`)
+const CLE = 'rigmarket'
+const EXEMPLE = '#cpu=AMD+Ryzen+5+5600X&gpu=GeForce+RTX+3070&ram=DDR4&go=32&w=650'
+
+const STYLE: Record<Niveau, { nom: string; classe: string }> = {
+  incompatible: { nom: 'Incompatible', classe: 'bg-rose-100 text-rose-900' },
+  attention: { nom: 'À vérifier', classe: 'bg-amber-100 text-amber-900' },
+  ok: { nom: 'Compatible', classe: 'bg-emerald-100 text-emerald-900' },
+}
+const ORDRE: Niveau[] = ['incompatible', 'attention', 'ok']
+
+async function charger(): Promise<Catalogue> {
+  const [cpu, cm, gpu, boitier] = await Promise.all(['cpu', 'cm', 'gpu', 'boitier'].map(async (f) => {
+    const r = await fetch(`/donnees/${f}.json`)
+    if (!r.ok) throw new Error(f)
+    return r.json()
+  }))
+  return { cpu, cm, gpu, boitier }
+}
+
+export function Estimateur() {
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null)
+  const [echec, setEchec] = useState(false)
+  const [pc, setPc] = useState<Pc>({})
+  const [saisies, setSaisies] = useState<Partial<Record<Piece, string>>>({})
+  const [copie, setCopie] = useState<'non' | 'oui' | 'echec'>('non')
+
+  useEffect(() => {
+    charger().then((c) => {
+      let sauvegarde = ''
+      try { sauvegarde = localStorage.getItem(CLE) ?? '' } catch { /* stockage bloqué : on continue sans */ }
+      setPc(depuisAdresse(location.hash || sauvegarde, c))
+      setCatalogue(c)
+    }).catch(() => setEchec(true))
+  }, [])
+
+  // Un lien partagé ouvert dans le même onglet ne recharge pas la page.
+  useEffect(() => {
+    if (!catalogue) return
+    const lire = () => { setPc(depuisAdresse(location.hash, catalogue)); setSaisies({}) }
+    addEventListener('hashchange', lire)
+    return () => removeEventListener('hashchange', lire)
+  }, [catalogue])
+
+  useEffect(() => {
+    if (!catalogue) return
+    const adresse = versAdresse(pc)
+    history.replaceState(null, '', adresse ? `#${adresse}` : location.pathname)
+    try { localStorage.setItem(CLE, adresse) } catch { /* idem */ }
+    setCopie('non')
+  }, [pc, catalogue])
+
+  const releves = useMemo(() => Object.fromEntries(Object.entries(saisies).map(([k, v]) => [k, lirePrix(v ?? '')])), [saisies])
+  const estimation = useMemo(() => estimer(pc, releves), [pc, releves])
+  const constats = useMemo(() => verifier(pc).sort((a, b) => ORDRE.indexOf(a.niveau) - ORDRE.indexOf(b.niveau)), [pc])
+
+  if (echec) return <p role="alert" className="carte mt-8">Le catalogue n&apos;a pas pu être chargé. Recharge la page pour réessayer.</p>
+  if (!catalogue) return <p className="carte mt-8 min-h-96 text-slate-600">Chargement du catalogue…</p>
+
+  /** Changer une pièce rend caducs les prix relevés pour l'ancienne. */
+  const modifier = (piece: Piece, changement: Partial<Pc>) => {
+    setPc((p) => ({ ...p, ...changement }))
+    setSaisies((s) => ({ ...s, [piece]: undefined }))
+  }
+  const vide = estimation.lignes.length === 0
+  const partager = () => navigator.clipboard.writeText(location.href).then(() => setCopie('oui'), () => setCopie('echec'))
+
+  return (
+    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <section className="carte" aria-labelledby="t-pc">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <h2 id="t-pc" className="text-xl font-bold">Ton PC</h2>
+          {vide
+            ? <button type="button" className="lien min-h-11 text-sm" onClick={() => setPc(depuisAdresse(EXEMPLE, catalogue))}>Voir un exemple</button>
+            : <button type="button" className="lien min-h-11 text-sm" onClick={() => { setPc({}); setSaisies({}) }}>Tout effacer</button>}
+        </div>
+        <div className="space-y-4">
+          <Recherche label="Carte graphique" exemple="RTX 3070" liste={catalogue.gpu} valeur={pc.gpu} onChange={(gpu) => modifier('gpu', { gpu })} />
+          <Recherche label="Processeur" exemple="Ryzen 5 5600X" liste={catalogue.cpu} valeur={pc.cpu} onChange={(cpu) => modifier('cpu', { cpu })} />
+          <Recherche label="Carte mère" exemple="B550 Tomahawk" liste={catalogue.cm} valeur={pc.cm} onChange={(cm) => modifier('cm', { cm })} />
+          <div className="grid grid-cols-2 gap-3">
+            <Choix label="Type de mémoire" valeur={pc.ramType} options={TYPES_RAM} onChange={(v) => modifier('ram', { ramType: v || undefined })} />
+            <Choix label="Capacité" valeur={pc.ramGo} options={CAPACITES} suffixe=" Go" onChange={(v) => modifier('ram', { ramGo: Number(v) || undefined })} />
+          </div>
+          <Choix label="Alimentation" valeur={pc.alim} suffixe=" W" onChange={(v) => modifier('alim', { alim: Number(v) || undefined })}
+            options={[...new Set([400, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200, 1500, ...(pc.alim ? [pc.alim] : [])])].sort((a, b) => a - b)} />
+          <Recherche label="Boîtier" exemple="Meshify C" liste={catalogue.boitier} valeur={pc.boitier} onChange={(boitier) => modifier('boitier', { boitier })} />
+        </div>
+      </section>
+
+      <div className="space-y-6">
+        <section className="carte" aria-labelledby="t-valeur">
+          <h2 id="t-valeur" className="text-xl font-bold">Sa valeur à la revente</h2>
+          {vide ? <p className="mt-2 text-slate-600">Ajoute une première pièce pour voir son prix.</p> : (
+            <>
+              <div aria-live="polite">
+                <p className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{estimation.haut > 0 ? plage(estimation) : 'Pas encore de prix'}</p>
+                {estimation.sansPrix > 0 && (
+                  <p className="mt-2 text-sm text-amber-900">
+                    {estimation.sansPrix === 1 ? "1 pièce sans prix n'est pas comptée." : `${estimation.sansPrix} pièces sans prix ne sont pas comptées.`} Ajoute des prix d&apos;annonces ci-dessous.
+                  </p>
+                )}
+              </div>
+              <ul className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
+                {estimation.lignes.map((l) => (
+                  <LigneValeur key={`${l.piece}-${l.nom}`} ligne={l} saisie={saisies[l.piece] ?? ''} onSaisie={(v) => setSaisies((s) => ({ ...s, [l.piece]: v }))} />
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-slate-600">
+                Repères calculés à partir des prix neufs du {new Date(SOURCE_PRIX.releve).toLocaleDateString('fr-FR')} (<a className="lien" href={SOURCE_PRIX.url}>{SOURCE_PRIX.source}</a>). Un PC vendu entier part souvent moins cher que ses pièces séparées.
+              </p>
+              <button type="button" onClick={partager} className="mt-4 min-h-11 rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">
+                {copie === 'oui' ? 'Lien copié' : 'Copier le lien de ce PC'}
+              </button>
+              {copie === 'echec' && <p role="alert" className="mt-2 text-sm">La copie est bloquée. Copie l&apos;adresse de la page à la place.</p>}
+            </>
+          )}
+        </section>
+
+        {!vide && (
+          <section className="carte" aria-labelledby="t-compat">
+            <h2 id="t-compat" className="text-xl font-bold">Compatibilité</h2>
+            {constats.length === 0
+              ? <p className="mt-2 text-slate-600">Pas assez d&apos;informations. Ajoute la carte mère ou l&apos;alimentation pour lancer la vérification.</p>
+              : <ul className="mt-4 space-y-3">{constats.map((c) => (
+                  <li key={c.texte} className="flex flex-col items-start gap-1.5 sm:flex-row sm:gap-3">
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold sm:w-28 sm:text-center ${STYLE[c.niveau].classe}`}>{STYLE[c.niveau].nom}</span>
+                    <span>{c.texte}</span>
+                  </li>))}</ul>}
+          </section>
+        )}
+
+        {!vide && <Propositions pc={pc} catalogue={catalogue} lignes={estimation.lignes} />}
+      </div>
+    </div>
+  )
+}
+
+function Choix({ label, valeur, options, suffixe = '', onChange }: {
+  label: string; valeur?: string | number; options: (string | number)[]; suffixe?: string; onChange: (v: string) => void
+}) {
+  return (
+    <label className="block text-sm font-semibold">
+      <span className="mb-1.5 block">{label}</span>
+      <select className="champ font-normal" value={valeur ?? ''} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Je ne sais pas</option>
+        {options.map((o) => <option key={o} value={o}>{o}{suffixe}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function LigneValeur({ ligne, saisie, onSaisie }: { ligne: Ligne; saisie: string; onSaisie: (v: string) => void }) {
+  const { nom, valeur } = ligne
+  const l = liens(nom)
+  return (
+    <li className="py-3">
+      <details>
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-baseline justify-between gap-4">
+            <span className="min-w-0 font-medium break-words">{nom}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{valeur ? plage(valeur) : 'Sans prix'}</span>
+          </span>
+          <span className="mt-0.5 inline-block py-1 text-sm text-indigo-700 underline underline-offset-2">
+            {valeur?.origine === 'releves' ? `Médiane de ${valeur.nombre} prix relevé${valeur.nombre! > 1 ? 's' : ''}` : valeur ? 'Affiner avec de vraies annonces' : 'Ajouter des prix'}
+          </span>
+        </summary>
+        <div className="mt-2 rounded-lg bg-slate-50 p-4 text-sm">
+          <p>Ouvre les <a className="lien" href={l.ebayVendus} target="_blank" rel="noopener noreferrer">ventes terminées sur eBay</a> ou les <a className="lien" href={l.leboncoin} target="_blank" rel="noopener noreferrer">annonces leboncoin</a>, puis note 3 à 5 prix comparables.</p>
+          <label className="mt-3 block font-semibold">
+            <span className="mb-1.5 block">Prix relevés, séparés par une virgule</span>
+            <input className="champ font-normal" inputMode="text" placeholder="250, 270, 300" value={saisie} onChange={(e) => onSaisie(e.target.value)} />
+          </label>
+        </div>
+      </details>
+    </li>
+  )
+}
+
+function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue; lignes: Ligne[] }) {
+  const [type, setType] = useState<'gpu' | 'cpu'>('gpu')
+  const [budget, setBudget] = useState('600')
+  const [tout, setTout] = useState(false)
+  const actuel: Fourchette | null = lignes.find((l) => l.piece === type)?.valeur ?? null
+  const max = Number(budget.replace(',', '.')) || 0
+  const liste = proposer(type, pc, max, catalogue, actuel)
+  const sansSocket = type === 'cpu' && !pc.cm?.socket && !pc.cpu?.socket
+
+  return (
+    <section className="carte" aria-labelledby="t-prop">
+      <h2 id="t-prop" className="text-xl font-bold">Trouver une pièce d&apos;occasion</h2>
+      <div className="mt-4 flex flex-wrap items-end gap-4">
+        <div role="group" aria-label="Type de pièce" className="flex rounded-lg border border-slate-300 p-1">
+          {([['gpu', 'Carte graphique'], ['cpu', 'Processeur']] as const).map(([v, t]) => (
+            <button key={v} type="button" aria-pressed={type === v} onClick={() => { setType(v); setTout(false) }}
+              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${type === v ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>{t}</button>
+          ))}
+        </div>
+        <label className="text-sm font-semibold">
+          <span className="mb-1.5 block">Budget maximum (€)</span>
+          <input className="champ w-32 font-normal" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        </label>
+      </div>
+
+      {sansSocket ? <p className="mt-4 text-slate-600">Indique ta carte mère ou ton processeur actuel pour connaître le bon socket.</p>
+        : liste.length === 0 ? <p className="mt-4 text-slate-600">Aucune pièce suivie n&apos;est mieux cotée que la tienne dans ce budget. Essaie un montant plus élevé.</p>
+        : (
+          <>
+            {manques(type, pc).map((m) => <p key={m} className="mt-4 text-sm text-amber-900">{m}</p>)}
+            <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+              {(tout ? liste : liste.slice(0, 4)).map((p) => {
+                const l = liens(p.nom)
+                const cout = actuel && { bas: Math.max(0, p.valeur.bas - actuel.haut), haut: Math.max(0, p.valeur.haut - actuel.bas) }
+                return (
+                  <li key={p.nom} className="py-4">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="font-semibold">{p.nom}</h3>
+                      <span className="shrink-0 font-semibold tabular-nums">{plage(p.valeur)}</span>
+                    </div>
+                    {cout && <p className="mt-0.5 text-sm text-slate-600">{plage(cout)} après revente de ta pièce actuelle</p>}
+                    {p.reserves.map((r) => <p key={r.texte} className="mt-1 text-sm text-amber-900">À vérifier : {r.texte}</p>)}
+                    <p className="mt-2 flex gap-5 text-sm">
+                      <a className="lien py-1" href={l.leboncoin} target="_blank" rel="noopener noreferrer">Voir sur leboncoin</a>
+                      <a className="lien py-1" href={l.ebay} target="_blank" rel="noopener noreferrer">Voir sur eBay</a>
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+            {liste.length > 4 && !tout && <button type="button" className="lien min-h-11" onClick={() => setTout(true)}>Afficher les {liste.length - 4} autres</button>}
+            <p className="mt-3 text-sm text-slate-600">Classées par prix, pas par performance. Seuls les modèles dont le prix est suivi apparaissent.</p>
+          </>
+        )}
+    </section>
+  )
+}
