@@ -1,0 +1,68 @@
+name: Prix du jour
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  # Rejoue le relevé dès que le script ou ce fichier change.
+  push:
+    branches: [master, mvp-gratuit]
+    paths: [scripts/maj-prix.ts, scripts/surveiller.ts, lib/maj.ts, .github/workflows/prix.yml]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: prix
+
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ALERTES: ${{ github.workspace }}/../alertes.md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Relever les prix
+        run: npm run prix -- --alertes "$ALERTES"
+
+      # Rien n'est publié si les nouveaux prix cassent un test ou la construction du site.
+      - run: npm test
+      - run: npm run build
+
+      - name: Publier les nouveaux prix
+        run: |
+          git add public/donnees/marche.json
+          if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: prix du $(date -u +%F)"
+          git pull --rebase
+          git push
+
+      - name: Contrôler le site en ligne et les dépendances
+        run: |
+          npm run surveiller -- --alertes "$ALERTES"
+          npm audit --omit=dev --audit-level=high || echo '- Une dépendance du site a une faille connue. Lance `npm audit fix`, puis `npm test`.' >> "$ALERTES"
+
+      # Un seul ticket, tenu à jour, fermé tout seul quand tout rentre dans l'ordre.
+      - name: Prévenir en cas de problème
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUTION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ETAT: ${{ job.status }}
+        run: |
+          if [ "$ETAT" = failure ]; then echo "- Le relevé du jour a échoué. Les anciens prix restent en ligne. [Voir le journal]($EXECUTION)" >> "$ALERTES"; fi
+          gh label create automatique --description 'Ouvert et fermé par le relevé quotidien' --color 5319e7 --force
+          ticket=$(gh issue list --state open --label automatique --json number --jq '.[0].number // empty')
+          if [ -s "$ALERTES" ]; then
+            { echo 'Le relevé quotidien a besoin de toi :'; echo; cat "$ALERTES"; echo; echo "Dernier passage : $EXECUTION"; echo; echo 'Ce ticket se fermera tout seul une fois le problème réglé.'; } > corps.md
+            if [ -n "$ticket" ]; then gh issue edit "$ticket" --body-file corps.md
+            else gh issue create --title 'RigMarket : intervention nécessaire' --label automatique --body-file corps.md; fi
+          elif [ -n "$ticket" ]; then
+            gh issue close "$ticket" --comment 'Tout est rentré dans l’ordre.'
+          fi

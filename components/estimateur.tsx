@@ -2,15 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { verifier, type Niveau } from '@/lib/compatibilite'
-import { estimer, liens, lirePrix, manques, proposer, SOURCE_PRIX, type Fourchette, type Ligne } from '@/lib/estimation'
+import { estimer, historique, liens, lirePrix, manques, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
 import { CAPACITES, depuisAdresse, TYPES_RAM, versAdresse } from '@/lib/partage'
+import { slug } from '@/lib/fiches'
+import { MARCHE } from '@/lib/prix'
 import type { Catalogue, Pc, Piece } from '@/lib/types'
+import { Courbe, FIABILITE, jour, Origine, plage } from './commun'
 import { Recherche } from './recherche'
 
-const euros = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
-const plage = ({ bas, haut }: { bas: number; haut: number }) => (bas === haut ? euros(bas) : `${euros(bas)} à ${euros(haut)}`)
 const CLE = 'rigmarket'
 const EXEMPLE = '#cpu=AMD+Ryzen+5+5600X&gpu=GeForce+RTX+3070&ram=DDR4&go=32&w=650'
+/** Au-delà de ce délai sans relevé, le visiteur est prévenu. */
+const JOURS_FRAIS = 15
+const RELEVE = [MARCHE.composants.maj, MARCHE.memoire.maj].sort()[0]
 
 const STYLE: Record<Niveau, { nom: string; classe: string }> = {
   incompatible: { nom: 'Incompatible', classe: 'bg-rose-100 text-rose-900' },
@@ -73,6 +77,7 @@ export function Estimateur() {
     setSaisies((s) => ({ ...s, [piece]: undefined }))
   }
   const vide = estimation.lignes.length === 0
+  const perime = Date.now() - Date.parse(RELEVE) > JOURS_FRAIS * 864e5
   const partager = () => navigator.clipboard.writeText(location.href).then(() => setCopie('oui'), () => setCopie('echec'))
 
   return (
@@ -116,8 +121,10 @@ export function Estimateur() {
                   <LigneValeur key={`${l.piece}-${l.nom}`} ligne={l} saisie={saisies[l.piece] ?? ''} onSaisie={(v) => setSaisies((s) => ({ ...s, [l.piece]: v }))} />
                 ))}
               </ul>
+              <div className="mt-5"><Courbe titre="Valeur de ce PC" points={historique(estimation.lignes)} /></div>
+              {perime && <p role="status" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Le dernier relevé de prix date du {jour(RELEVE)}. Vérifie avec des annonces récentes avant de vendre.</p>}
               <p className="mt-4 text-sm text-slate-600">
-                Repères calculés à partir des prix neufs du {new Date(SOURCE_PRIX.releve).toLocaleDateString('fr-FR')} (<a className="lien" href={SOURCE_PRIX.url}>{SOURCE_PRIX.source}</a>). Un PC vendu entier part souvent moins cher que ses pièces séparées.
+                Prix de vente estimés entre particuliers, relevés le {jour(RELEVE)}. <a className="lien" href="/mentions/">Comment c&apos;est calculé</a>. Un PC vendu entier part souvent moins cher que ses pièces séparées.
               </p>
               <button type="button" onClick={partager} className="mt-4 min-h-11 rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">
                 {copie === 'oui' ? 'Lien copié' : 'Copier le lien de ce PC'}
@@ -171,12 +178,16 @@ function LigneValeur({ ligne, saisie, onSaisie }: { ligne: Ligne; saisie: string
             <span className="min-w-0 font-medium break-words">{nom}</span>
             <span className="shrink-0 font-semibold tabular-nums">{valeur ? plage(valeur) : 'Sans prix'}</span>
           </span>
-          <span className="mt-0.5 inline-block py-1 text-sm text-indigo-700 underline underline-offset-2">
-            {valeur?.origine === 'releves' ? `Médiane de ${valeur.nombre} prix relevé${valeur.nombre! > 1 ? 's' : ''}` : valeur ? 'Affiner avec de vraies annonces' : 'Ajouter des prix'}
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 py-1 text-sm">
+            {valeur?.estimation && <span className={FIABILITE[valeur.estimation.fiabilite].classe}>{FIABILITE[valeur.estimation.fiabilite].nom}</span>}
+            <span className="text-indigo-700 underline underline-offset-2">
+              {valeur?.releves ? `Médiane de ${valeur.releves} prix relevé${valeur.releves > 1 ? 's' : ''}` : valeur ? 'Voir les sources ou affiner' : 'Ajouter des prix'}
+            </span>
           </span>
         </summary>
         <div className="mt-2 rounded-lg bg-slate-50 p-4 text-sm">
-          <p>Ouvre les <a className="lien" href={l.ebayVendus} target="_blank" rel="noopener noreferrer">ventes terminées sur eBay</a> ou les <a className="lien" href={l.leboncoin} target="_blank" rel="noopener noreferrer">annonces leboncoin</a>, puis note 3 à 5 prix comparables.</p>
+          {valeur?.estimation && <div className="mb-4"><Origine valeur={valeur.estimation} /></div>}
+          <p>Pour affiner, ouvre les <a className="lien" href={l.ebayVendus} target="_blank" rel="noopener noreferrer">ventes terminées sur eBay</a> ou les <a className="lien" href={l.leboncoin} target="_blank" rel="noopener noreferrer">annonces leboncoin</a>, puis note 3 à 5 prix comparables.</p>
           <label className="mt-3 block font-semibold">
             <span className="mb-1.5 block">Prix relevés, séparés par une virgule</span>
             <input className="champ font-normal" inputMode="text" placeholder="250, 270, 300" value={saisie} onChange={(e) => onSaisie(e.target.value)} />
@@ -194,6 +205,8 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
   const actuel: Fourchette | null = lignes.find((l) => l.piece === type)?.valeur ?? null
   const max = Number(budget.replace(',', '.')) || 0
   const liste = proposer(type, pc, max, catalogue, actuel)
+  // Une réserve commune à toutes les propositions n'est affichée qu'une fois.
+  const communes = liste.length > 1 ? liste[0].reserves.filter((r) => liste.every((p) => p.reserves.some((x) => x.texte === r.texte))).map((r) => r.texte) : []
   const sansSocket = type === 'cpu' && !pc.cm?.socket && !pc.cpu?.socket
 
   return (
@@ -213,22 +226,25 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
       </div>
 
       {sansSocket ? <p className="mt-4 text-slate-600">Indique ta carte mère ou ton processeur actuel pour connaître le bon socket.</p>
-        : liste.length === 0 ? <p className="mt-4 text-slate-600">Aucune pièce suivie n&apos;est mieux cotée que la tienne dans ce budget. Essaie un montant plus élevé.</p>
+        : liste.length === 0 ? <p className="mt-4 text-slate-600">Aucune pièce cotée et compatible n&apos;est au-dessus de la tienne dans ce budget. Essaie un montant plus élevé.</p>
         : (
           <>
+            {communes.map((r) => <p key={r} className="mt-4 text-sm text-amber-900">À vérifier : {r}</p>)}
             {manques(type, pc).map((m) => <p key={m} className="mt-4 text-sm text-amber-900">{m}</p>)}
             <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
               {(tout ? liste : liste.slice(0, 4)).map((p) => {
                 const l = liens(p.nom)
+                const memoire = type === 'gpu' ? catalogue.gpu.find((g) => g.nom === p.nom)?.memoire : null
                 const cout = actuel && { bas: Math.max(0, p.valeur.bas - actuel.haut), haut: Math.max(0, p.valeur.haut - actuel.bas) }
                 return (
                   <li key={p.nom} className="py-4">
                     <div className="flex items-baseline justify-between gap-4">
-                      <h3 className="font-semibold">{p.nom}</h3>
+                      <h3 className="font-semibold"><a className="hover:underline" href={`/cotes/${slug(p.nom)}/`}>{p.nom}</a></h3>
                       <span className="shrink-0 font-semibold tabular-nums">{plage(p.valeur)}</span>
                     </div>
+                    <p className="mt-0.5 text-sm text-slate-600">{memoire ? `${memoire} Go de mémoire · ` : ''}{FIABILITE[p.valeur.estimation!.fiabilite].nom}</p>
                     {cout && <p className="mt-0.5 text-sm text-slate-600">{plage(cout)} après revente de ta pièce actuelle</p>}
-                    {p.reserves.map((r) => <p key={r.texte} className="mt-1 text-sm text-amber-900">À vérifier : {r.texte}</p>)}
+                    {p.reserves.filter((r) => !communes.includes(r.texte)).map((r) => <p key={r.texte} className="mt-1 text-sm text-amber-900">À vérifier : {r.texte}</p>)}
                     <p className="mt-2 flex gap-5 text-sm">
                       <a className="lien py-1" href={l.leboncoin} target="_blank" rel="noopener noreferrer">Voir sur leboncoin</a>
                       <a className="lien py-1" href={l.ebay} target="_blank" rel="noopener noreferrer">Voir sur eBay</a>
@@ -238,7 +254,7 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
               })}
             </ul>
             {liste.length > 4 && !tout && <button type="button" className="lien min-h-11" onClick={() => setTout(true)}>Afficher les {liste.length - 4} autres</button>}
-            <p className="mt-3 text-sm text-slate-600">Classées par prix, pas par performance. Seuls les modèles dont le prix est suivi apparaissent.</p>
+            <p className="mt-3 text-sm text-slate-600">Classées par prix, pas par performance. Seuls les modèles cotés apparaissent.</p>
           </>
         )}
     </section>

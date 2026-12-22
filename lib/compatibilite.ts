@@ -1,4 +1,5 @@
-import type { Pc } from './types'
+import { verifierGeneration } from './generations'
+import type { CarteMere, Cpu, Pc } from './types'
 
 export type Niveau = 'ok' | 'attention' | 'incompatible'
 export type Constat = { niveau: Niveau; texte: string }
@@ -6,15 +7,22 @@ export type Constat = { niveau: Niveau; texte: string }
 const normaliser = (socket: string) => socket.toLowerCase().replace(/\s/g, '').replace('str4', 'tr4')
 
 /** Sockets proches : même famille, mais compatibilité à confirmer au cas par cas. */
-const FAMILLES = [['lga1151', 'lga1151v2'], ['am3', 'am3+'], ['fm2', 'fm2+']]
+const FAMILLES = [['am3', 'am3+'], ['fm2', 'fm2+']]
 
-function comparerSockets(cpu: string, cm: string): Constat {
-  const [a, b] = [normaliser(cpu), normaliser(cm)]
+function comparerSockets(cpu: Cpu, cm: CarteMere): Constat {
+  const [a, b] = [normaliser(cpu.socket!), normaliser(cm.socket!)]
   if (FAMILLES.some((f) => f.includes(a) && f.includes(b)))
-    return { niveau: 'attention', texte: `Socket ${cm} : plusieurs générations existent, vérifie la liste des processeurs acceptés par la carte mère.` }
+    return { niveau: 'attention', texte: `Socket ${cm.socket} : plusieurs générations existent, vérifie la liste des processeurs acceptés par la carte mère.` }
   if (a !== b)
-    return { niveau: 'incompatible', texte: `Le processeur est en ${cpu}, la carte mère en ${cm}.` }
-  return { niveau: 'ok', texte: `Processeur et carte mère partagent le socket ${cm}. Vérifie aussi la version du BIOS.` }
+    return { niveau: 'incompatible', texte: `Le processeur est en ${cpu.socket}, la carte mère en ${cm.socket}.` }
+
+  const generation = verifierGeneration(cpu, cm)
+  if (generation)
+    return { niveau: generation.niveau, texte: generation.niveau === 'incompatible' ? generation.raison : `Processeur et carte mère ${cm.chipset} partagent le socket ${cm.socket}. ${generation.raison}` }
+  // Même socket, mais génération ou chipset inconnus : le LGA 1151 a eu deux versions incompatibles.
+  return b === 'lga1151'
+    ? { niveau: 'attention', texte: 'Le socket LGA 1151 existe en deux versions incompatibles, vérifie la liste des processeurs acceptés par la carte mère.' }
+    : { niveau: 'ok', texte: `Processeur et carte mère partagent le socket ${cm.socket}. Vérifie aussi la version du BIOS.` }
 }
 
 /** Estimation prudente, arrondie aux 50 W supérieurs. Null si une consommation est inconnue. */
@@ -26,9 +34,9 @@ export function puissanceConseillee(pc: Pc): number | null {
 /** Ne renvoie que ce qui a pu être vérifié : une donnée manquante ne vaut jamais « compatible ». */
 export function verifier(pc: Pc): Constat[] {
   const constats: Constat[] = []
-  const { cpu, cm, gpu, boitier, ramType, alim } = pc
+  const { cpu, cm, gpu, boitier, ramType, ramGo, alim } = pc
 
-  if (cpu?.socket && cm?.socket) constats.push(comparerSockets(cpu.socket, cm.socket))
+  if (cpu?.socket && cm?.socket) constats.push(comparerSockets(cpu, cm))
 
   if (ramType && cm?.ram)
     constats.push(ramType === cm.ram
@@ -36,6 +44,9 @@ export function verifier(pc: Pc): Constat[] {
       : { niveau: 'incompatible', texte: `La mémoire est en ${ramType}, la carte mère n'accepte que la ${cm.ram}.` })
   else if (ramType && cpu?.ram.length && !cpu.ram.includes(ramType))
     constats.push({ niveau: 'incompatible', texte: `Ce processeur accepte la ${cpu.ram.join(' ou ')}, pas la ${ramType}.` })
+
+  if (ramGo && cm?.ramMax && ramGo > cm.ramMax)
+    constats.push({ niveau: 'attention', texte: `La fiche de la carte mère annonce ${cm.ramMax} Go au maximum. Un BIOS récent relève parfois cette limite.` })
 
   const conseil = puissanceConseillee(pc)
   if (conseil && alim)

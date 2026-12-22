@@ -1,8 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-
-const simplifier = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+ ]/g, ' ')
+import { chercher, indexer } from '@/lib/recherche'
 
 type Props<T> = { label: string; exemple: string; liste: T[]; valeur?: T; onChange: (v?: T) => void }
 
@@ -11,14 +10,8 @@ export function Recherche<T extends { nom: string }>({ label, exemple, liste, va
   const id = useId()
   const [texte, setTexte] = useState<string | null>(null)
   const [actif, setActif] = useState(0)
-  const index = useMemo(() => liste.map((x) => ({ x, cle: simplifier(x.nom), compact: simplifier(x.nom).replace(/ /g, '') })), [liste])
-
-  const resultats = useMemo(() => {
-    const mots = simplifier(texte ?? '').split(' ').filter(Boolean)
-    if (!mots.length) return []
-    return index.filter(({ cle, compact }) => mots.every((m) => cle.includes(m) || compact.includes(m)))
-      .sort((a, b) => a.cle.length - b.cle.length).slice(0, 8).map(({ x }) => x)
-  }, [index, texte])
+  const index = useMemo(() => indexer(liste), [liste])
+  const resultats = useMemo(() => chercher(index, texte ?? ''), [index, texte])
 
   const ouvert = Boolean(texte?.trim())
   const choisir = (x: T) => { onChange(x); setTexte(null); setActif(0) }

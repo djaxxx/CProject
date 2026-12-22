@@ -1,0 +1,207 @@
+type,famille,serie,libelle,memoire_go,mois,valeur,unite,plancher_min_du_mois_eur,date_plancher_min,jours_de_releve,fiches_ou_modeles,mois_complet,page
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-07,4099.00,EUR,3399.00,2026-07-22,20,20,non,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-08,4299.99,EUR,3916.27,2026-08-01,31,26,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-09,5395.00,EUR,4349.00,2026-09-04,28,22,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-10,5899.99,EUR,3109.00,2026-10-20,22,23,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-11,7656.37,EUR,5384.71,2026-11-02,29,28,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5090,RTX 5090,,2026-12,7933.87,EUR,6748.17,2026-12-21,21,29,non,https://labonneconfig.fr/cartes-graphiques/rtx-5090
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-07,1189.00,EUR,1066.56,2026-07-16,20,35,non,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-08,1279.99,EUR,1189.00,2026-08-02,31,39,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-09,1399.99,EUR,1284.00,2026-09-26,28,41,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-10,1599.50,EUR,1439.89,2026-10-05,22,37,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-11,1799.99,EUR,1529.99,2026-11-06,29,35,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5080,RTX 5080,,2026-12,1949.99,EUR,1808.68,2026-12-09,21,37,non,https://labonneconfig.fr/cartes-graphiques/rtx-5080
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-07,910.15,EUR,854.53,2026-07-17,20,34,non,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-08,1016.58,EUR,899.00,2026-08-18,31,34,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-09,1070.71,EUR,1070.71,2026-09-06,28,31,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-10,1070.71,EUR,1070.71,2026-10-03,22,30,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-11,1349.99,EUR,878.90,2026-11-12,29,28,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070-ti,RTX 5070 Ti,,2026-12,1459.99,EUR,1385.00,2026-12-04,21,25,non,https://labonneconfig.fr/cartes-graphiques/rtx-5070-ti
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-07,599.11,EUR,542.23,2026-07-15,20,39,non,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-08,669.99,EUR,639.00,2026-08-01,31,39,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-09,789.99,EUR,699.00,2026-09-04,28,37,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-10,876.44,EUR,794.99,2026-10-08,22,33,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-11,899.99,EUR,836.93,2026-11-05,29,31,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5070,RTX 5070,,2026-12,938.00,EUR,899.99,2026-12-01,21,33,non,https://labonneconfig.fr/cartes-graphiques/rtx-5070
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-07,343.00,EUR,317.31,2026-07-12,20,34,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-08,399.99,EUR,359.99,2026-08-01,31,34,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-09,449.99,EUR,419.99,2026-09-01,28,33,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-10,499.99,EUR,499.99,2026-10-03,22,33,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-11,542.00,EUR,420.38,2026-11-20,29,33,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@8,RTX 5060 Ti 8 Go,8,2026-12,564.90,EUR,555.36,2026-12-17,21,31,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-07,535.00,EUR,535.00,2026-07-13,20,31,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-08,605.50,EUR,579.00,2026-08-01,31,30,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-09,648.99,EUR,552.38,2026-09-07,28,30,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-10,648.99,EUR,648.99,2026-10-03,22,30,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-11,799.99,EUR,519.99,2026-11-20,29,30,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060-ti@16,RTX 5060 Ti 16 Go,16,2026-12,849.99,EUR,799.99,2026-12-01,21,29,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060-ti
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-07,328.00,EUR,283.64,2026-07-12,20,43,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-08,359.99,EUR,336.97,2026-08-01,31,44,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-09,399.99,EUR,372.67,2026-09-07,28,45,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-10,460.07,EUR,364.33,2026-10-06,22,38,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-11,499.99,EUR,493.00,2026-11-01,29,36,oui,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rtx-5060,RTX 5060,,2026-12,552.00,EUR,535.53,2026-12-17,21,34,non,https://labonneconfig.fr/cartes-graphiques/rtx-5060
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-07,689.00,EUR,597.03,2026-07-30,20,28,non,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-08,722.97,EUR,618.30,2026-08-18,31,30,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-09,784.00,EUR,759.49,2026-09-01,28,31,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-10,868.68,EUR,802.70,2026-10-05,22,28,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-11,932.41,EUR,899.99,2026-11-01,29,27,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070-xt,RX 9070 XT,,2026-12,1063.00,EUR,991.73,2026-12-17,21,26,non,https://labonneconfig.fr/cartes-graphiques/rx-9070-xt
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-07,649.00,EUR,604.86,2026-07-12,20,15,non,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-08,672.00,EUR,627.00,2026-08-05,31,15,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-09,695.00,EUR,655.00,2026-09-03,28,14,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-10,728.00,EUR,698.00,2026-10-03,22,13,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-11,842.97,EUR,749.99,2026-11-16,29,13,oui,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9070,RX 9070,,2026-12,942.14,EUR,842.97,2026-12-17,21,11,non,https://labonneconfig.fr/cartes-graphiques/rx-9070
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-07,376.62,EUR,374.99,2026-07-22,20,11,non,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-08,357.58,EUR,357.58,2026-08-05,31,12,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-09,426.73,EUR,365.08,2026-09-04,28,12,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-10,542.73,EUR,419.99,2026-10-27,22,7,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-11,539.99,EUR,414.21,2026-11-26,29,8,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@8,RX 9060 XT 8 Go,8,2026-12,549.04,EUR,505.14,2026-12-16,21,7,non,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-07,439.00,EUR,367.48,2026-07-23,20,18,non,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-08,484.00,EUR,459.00,2026-08-01,31,18,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-09,539.74,EUR,491.35,2026-09-01,28,19,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-10,633.99,EUR,539.74,2026-10-06,22,18,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-11,699.99,EUR,609.40,2026-11-14,29,18,oui,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rx-9060-xt@16,RX 9060 XT 16 Go,16,2026-12,789.00,EUR,699.00,2026-12-08,21,17,non,https://labonneconfig.fr/cartes-graphiques/rx-9060-xt
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-07,1842.89,EUR,859.00,2026-07-20,20,2,non,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-08,1842.89,EUR,1159.24,2026-08-03,31,2,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-09,1842.89,EUR,1842.89,2026-09-01,28,2,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-10,1662.41,EUR,1662.40,2026-10-05,22,2,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-11,1841.26,EUR,1662.41,2026-11-01,29,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4080,RTX 4080,,2026-12,1805.83,EUR,1614.23,2026-12-19,19,1,non,https://labonneconfig.fr/cartes-graphiques/rtx-4080
+plancher,gpu,gpu:rtx-4070,RTX 4070,,2026-07,614.88,EUR,614.88,2026-07-17,20,3,non,https://labonneconfig.fr/cartes-graphiques/rtx-4070
+plancher,gpu,gpu:rtx-4070,RTX 4070,,2026-08,633.72,EUR,614.88,2026-08-01,31,4,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4070
+plancher,gpu,gpu:rtx-4070,RTX 4070,,2026-09,1482.05,EUR,693.22,2026-09-03,28,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4070
+plancher,gpu,gpu:rtx-4070,RTX 4070,,2026-10,1316.99,EUR,1000.00,2026-10-30,22,2,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4070
+plancher,gpu,gpu:rtx-4070,RTX 4070,,2026-11,1316.99,EUR,1000.00,2026-11-01,23,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4070
+plancher,gpu,gpu:rtx-4060,RTX 4060,,2026-07,752.79,EUR,327.25,2026-07-30,20,1,non,https://labonneconfig.fr/cartes-graphiques/rtx-4060
+plancher,gpu,gpu:rtx-4060,RTX 4060,,2026-08,748.75,EUR,282.35,2026-08-13,28,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4060
+plancher,gpu,gpu:rtx-4060,RTX 4060,,2026-09,1989.53,EUR,1784.70,2026-09-10,10,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4060
+plancher,gpu,gpu:rtx-4060,RTX 4060,,2026-10,2299.68,EUR,2299.68,2026-10-03,1,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-4060
+plancher,gpu,gpu:rtx-3090,RTX 3090,,2026-08,2500.46,EUR,2500.46,2026-08-12,14,2,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3090
+plancher,gpu,gpu:rtx-3090,RTX 3090,,2026-09,82.00,EUR,82.00,2026-09-08,1,1,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3090
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-07,812.23,EUR,429.00,2026-07-14,20,9,non,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-08,812.23,EUR,812.23,2026-08-01,31,11,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-09,1049.00,EUR,812.23,2026-09-01,28,11,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-10,999.33,EUR,778.96,2026-10-31,22,7,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-11,1049.00,EUR,778.96,2026-11-01,29,7,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3080,RTX 3080,,2026-12,1049.00,EUR,1049.00,2026-12-01,21,5,non,https://labonneconfig.fr/cartes-graphiques/rtx-3080
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-07,442.99,EUR,372.00,2026-07-20,20,7,non,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-08,463.99,EUR,329.90,2026-08-21,31,8,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-09,644.56,EUR,499.00,2026-09-01,28,9,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-10,519.00,EUR,509.00,2026-10-23,22,8,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-11,783.36,EUR,519.00,2026-11-01,29,8,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3070,RTX 3070,,2026-12,769.87,EUR,765.00,2026-12-13,21,7,non,https://labonneconfig.fr/cartes-graphiques/rtx-3070
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-07,427.84,EUR,305.55,2026-07-31,20,6,non,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-08,427.99,EUR,305.55,2026-08-01,31,5,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-09,464.49,EUR,372.46,2026-09-24,28,7,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-10,489.65,EUR,449.99,2026-10-09,22,6,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-11,472.00,EUR,434.38,2026-11-17,29,6,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3060,RTX 3060,,2026-12,471.06,EUR,471.06,2026-12-01,21,5,non,https://labonneconfig.fr/cartes-graphiques/rtx-3060
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-07,201.90,EUR,189.90,2026-07-12,20,20,non,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-08,219.99,EUR,209.99,2026-08-01,31,22,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-09,229.99,EUR,219.99,2026-09-01,28,22,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-10,269.99,EUR,229.99,2026-10-08,22,19,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-11,283.00,EUR,244.72,2026-11-09,29,17,oui,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,gpu,gpu:rtx-3050,RTX 3050,,2026-12,277.68,EUR,272.72,2026-12-01,21,17,non,https://labonneconfig.fr/cartes-graphiques/rtx-3050
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-07,409.00,EUR,403.00,2026-07-12,20,2,non,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-08,409.00,EUR,366.99,2026-08-16,31,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-09,366.28,EUR,366.28,2026-09-10,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-10,392.00,EUR,382.22,2026-10-04,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-11,385.00,EUR,300.00,2026-11-06,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-9800x3d,Ryzen 7 9800X3D,,2026-12,378.11,EUR,353.46,2026-12-07,21,2,non,https://labonneconfig.fr/processeurs/ryzen-7-9800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-07,314.99,EUR,299.00,2026-07-20,20,1,non,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-08,314.99,EUR,314.99,2026-08-01,31,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-09,327.30,EUR,314.99,2026-09-17,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-10,309.00,EUR,233.29,2026-10-28,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-11,255.42,EUR,240.24,2026-11-01,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-7800x3d,Ryzen 7 7800X3D,,2026-12,299.00,EUR,289.99,2026-12-11,21,2,non,https://labonneconfig.fr/processeurs/ryzen-7-7800x3d
+plancher,cpu,cpu:ryzen-7-5700x3d,Ryzen 7 5700X3D,,2026-07,368.00,EUR,368.00,2026-07-22,10,1,non,https://labonneconfig.fr/processeurs/ryzen-7-5700x3d
+plancher,cpu,cpu:ryzen-7-5700x3d,Ryzen 7 5700X3D,,2026-08,368.00,EUR,368.00,2026-08-01,31,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x3d
+plancher,cpu,cpu:ryzen-7-5700x3d,Ryzen 7 5700X3D,,2026-09,388.00,EUR,368.00,2026-09-01,26,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x3d
+plancher,cpu,cpu:ryzen-7-5700x3d,Ryzen 7 5700X3D,,2026-10,388.00,EUR,388.00,2026-10-03,22,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x3d
+plancher,cpu,cpu:ryzen-7-5700x3d,Ryzen 7 5700X3D,,2026-11,388.00,EUR,388.00,2026-11-01,8,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-07,605.00,EUR,605.00,2026-07-12,20,2,non,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-08,594.94,EUR,548.99,2026-08-16,27,2,oui,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-09,564.36,EUR,554.71,2026-09-10,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-10,610.74,EUR,568.72,2026-10-23,22,1,oui,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-11,579.00,EUR,579.00,2026-11-08,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-9-9950x3d,Ryzen 9 9950X3D,,2026-12,579.00,EUR,568.99,2026-12-05,21,2,non,https://labonneconfig.fr/processeurs/ryzen-9-9950x3d
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-07,172.66,EUR,171.47,2026-07-22,20,3,non,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-08,156.83,EUR,155.00,2026-08-24,31,6,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-09,141.67,EUR,139.49,2026-09-10,28,6,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-10,144.99,EUR,126.74,2026-10-28,22,7,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-11,140.18,EUR,118.56,2026-11-24,29,6,oui,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5700x,Ryzen 7 5700X,,2026-12,148.34,EUR,140.74,2026-12-09,21,6,non,https://labonneconfig.fr/processeurs/ryzen-7-5700x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-07,229.00,EUR,183.21,2026-07-26,20,2,non,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-08,229.00,EUR,189.42,2026-08-08,31,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-09,229.00,EUR,223.04,2026-09-04,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-10,234.76,EUR,225.82,2026-10-06,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-11,189.90,EUR,189.90,2026-11-08,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-7-5800x,Ryzen 7 5800X,,2026-12,199.90,EUR,199.90,2026-12-01,21,2,non,https://labonneconfig.fr/processeurs/ryzen-7-5800x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-07,156.75,EUR,156.75,2026-07-12,20,2,non,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-08,140.00,EUR,136.51,2026-08-17,31,3,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-09,124.24,EUR,109.89,2026-09-22,28,3,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-10,123.90,EUR,119.98,2026-10-09,22,3,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-11,120.99,EUR,117.99,2026-11-26,29,3,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600x,Ryzen 5 5600X,,2026-12,136.46,EUR,117.99,2026-12-01,21,3,non,https://labonneconfig.fr/processeurs/ryzen-5-5600x
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-07,143.00,EUR,134.13,2026-07-31,20,1,non,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-08,129.99,EUR,123.81,2026-08-27,31,1,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-09,115.89,EUR,110.52,2026-09-06,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-10,120.70,EUR,111.77,2026-10-03,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-11,114.25,EUR,110.65,2026-11-01,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-5600,Ryzen 5 5600,,2026-12,116.65,EUR,115.44,2026-12-07,21,2,non,https://labonneconfig.fr/processeurs/ryzen-5-5600
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-07,154.90,EUR,154.90,2026-07-22,10,1,non,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-08,121.99,EUR,120.77,2026-08-19,31,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-09,120.77,EUR,120.77,2026-09-01,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-10,120.77,EUR,115.00,2026-10-07,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-11,120.77,EUR,120.77,2026-11-01,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-7500f,Ryzen 5 7500F,,2026-12,122.48,EUR,111.53,2026-12-16,21,2,non,https://labonneconfig.fr/processeurs/ryzen-5-7500f
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-07,182.00,EUR,180.28,2026-07-23,20,1,non,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-08,178.41,EUR,178.41,2026-08-06,31,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-09,166.27,EUR,157.54,2026-09-10,28,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-10,165.90,EUR,141.70,2026-10-26,22,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-11,149.00,EUR,135.93,2026-11-27,29,2,oui,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-9600x,Ryzen 5 9600X,,2026-12,149.00,EUR,149.00,2026-12-01,21,2,non,https://labonneconfig.fr/processeurs/ryzen-5-9600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-07,153.62,EUR,153.62,2026-07-20,20,3,non,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-08,154.99,EUR,150.08,2026-08-27,31,4,oui,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-09,154.43,EUR,148.00,2026-09-21,28,4,oui,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-10,151.87,EUR,102.63,2026-10-28,22,4,oui,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-11,96.09,EUR,95.81,2026-11-01,29,4,oui,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-5-7600x,Ryzen 5 7600X,,2026-12,154.99,EUR,113.78,2026-12-02,21,4,non,https://labonneconfig.fr/processeurs/ryzen-5-7600x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-07,245.10,EUR,245.10,2026-07-20,20,1,non,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-08,242.65,EUR,242.64,2026-08-11,31,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-09,242.65,EUR,240.08,2026-09-19,28,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-10,239.00,EUR,202.35,2026-10-26,22,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-11,221.90,EUR,188.39,2026-11-27,29,1,oui,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:ryzen-7-9700x,Ryzen 7 9700X,,2026-12,245.78,EUR,221.90,2026-12-02,21,1,non,https://labonneconfig.fr/processeurs/ryzen-7-9700x
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-07,248.90,EUR,229.00,2026-07-20,20,3,non,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-08,247.99,EUR,229.00,2026-08-11,31,4,oui,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-09,244.52,EUR,233.10,2026-09-18,28,5,oui,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-10,220.60,EUR,210.60,2026-10-20,22,5,oui,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-11,210.57,EUR,204.99,2026-11-28,29,5,oui,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14600k,Core i5-14600K / KF,,2026-12,220.95,EUR,204.99,2026-12-01,21,6,non,https://labonneconfig.fr/processeurs/core-i5-14600k
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-07,173.89,EUR,152.99,2026-07-12,20,4,non,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-08,170.38,EUR,162.87,2026-08-27,31,5,oui,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-09,166.26,EUR,153.07,2026-09-25,28,5,oui,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-10,166.90,EUR,156.35,2026-10-28,22,5,oui,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-11,153.99,EUR,145.54,2026-11-18,29,5,oui,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-i5-14400f,Core i5-14400 / 14400F,,2026-12,149.66,EUR,140.06,2026-12-19,21,5,non,https://labonneconfig.fr/processeurs/core-i5-14400f
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-07,269.99,EUR,268.49,2026-07-17,20,2,non,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-08,280.00,EUR,269.99,2026-08-26,31,4,oui,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-09,269.99,EUR,269.99,2026-09-01,28,4,oui,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-10,269.00,EUR,269.00,2026-10-10,22,5,oui,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-11,269.00,EUR,269.00,2026-11-01,29,5,oui,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+plancher,cpu,cpu:core-ultra-7-265k,Core Ultra 7 265K / KF,,2026-12,269.00,EUR,269.00,2026-12-01,21,5,non,https://labonneconfig.fr/processeurs/core-ultra-7-265k
+indice,gpu,indice-gpu,Indice LaBonneConfig des prix des cartes graphiques,,2026-08,100.0,base 100 = août 2026,,,31,19,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,gpu,indice-gpu,Indice LaBonneConfig des prix des cartes graphiques,,2026-09,112.9,base 100 = août 2026,,,28,18,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,gpu,indice-gpu,Indice LaBonneConfig des prix des cartes graphiques,,2026-10,123.0,base 100 = août 2026,,,22,17,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,gpu,indice-gpu,Indice LaBonneConfig des prix des cartes graphiques,,2026-11,139.0,base 100 = août 2026,,,29,17,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,gpu,indice-gpu,Indice LaBonneConfig des prix des cartes graphiques,,2026-12,148.2,base 100 = août 2026,,,21,16,non,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,cpu,indice-cpu,Indice LaBonneConfig des prix des processeurs,,2026-08,100.0,base 100 = août 2026,,,31,15,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,cpu,indice-cpu,Indice LaBonneConfig des prix des processeurs,,2026-09,95.6,base 100 = août 2026,,,28,15,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,cpu,indice-cpu,Indice LaBonneConfig des prix des processeurs,,2026-10,95.2,base 100 = août 2026,,,22,15,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,cpu,indice-cpu,Indice LaBonneConfig des prix des processeurs,,2026-11,86.8,base 100 = août 2026,,,29,15,oui,https://labonneconfig.fr/indice-prix-gpu-cpu
+indice,cpu,indice-cpu,Indice LaBonneConfig des prix des processeurs,,2026-12,93.6,base 100 = août 2026,,,21,14,non,https://labonneconfig.fr/indice-prix-gpu-cpu

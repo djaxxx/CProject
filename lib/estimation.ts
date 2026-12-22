@@ -1,36 +1,16 @@
-import donnees from './prix.json'
+import { mediane } from './calcul'
 import { verifier, type Constat } from './compatibilite'
+import { evolution, famille, modelesCotes, moisConnus, valeur, valeurAlim, valeurCm, valeurRam, type Valeur } from './prix'
 import { PIECES, type Catalogue, type Pc, type Piece, type Releves } from './types'
 
-export type Fourchette = { bas: number; haut: number; origine: 'repere' | 'releves'; nombre?: number }
-type Gamme = 'actuelle' | 'ancienne' | 'processeur'
-
-export const SOURCE_PRIX = donnees
-
-/**
- * Part du prix neuf généralement demandée en occasion.
- * Calée sur des cotes publiées d'octobre à décembre 2026 (voir README). À revoir à chaque relevé.
- */
-export const PARTS: Record<Gamme, [number, number]> = {
-  actuelle: [0.6, 0.8],
-  ancienne: [0.32, 0.5],
-  processeur: [0.65, 0.85],
+export type Fourchette = {
+  bas: number; haut: number
+  /** Prix saisis par l'utilisateur. Sinon, l'estimation du site. */
+  releves?: number; estimation?: Valeur
 }
 
-const arrondir = (n: number) => Math.round(n / 5) * 5
-
-export function repere(nom: string): Fourchette | null {
-  const ligne = donnees.prix.find((p) => p.nom === nom)
-  if (!ligne) return null
-  const [bas, haut] = PARTS[ligne.gamme as Gamme]
-  return { bas: arrondir(ligne.neuf * bas), haut: arrondir(ligne.neuf * haut), origine: 'repere' }
-}
-
-export function mediane(valeurs: number[]): number {
-  const v = [...valeurs].sort((a, b) => a - b)
-  const m = Math.floor(v.length / 2)
-  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2
-}
+const arrondir = (n: number) => Math.max(5, Math.round(n / 5) * 5)
+export const enFourchette = (v: Valeur): Fourchette => ({ bas: arrondir(v.bas), haut: arrondir(v.haut), estimation: v })
 
 /** Lit « 250, 270 ; 300 € » et ignore ce qui n'est pas un prix plausible. */
 export function lirePrix(texte: string): number[] {
@@ -46,6 +26,16 @@ export function nomPiece(pc: Pc, piece: Piece): string | null {
   }
 }
 
+function estimerPiece(pc: Pc, piece: Piece): Valeur | null {
+  switch (piece) {
+    case 'gpu': case 'cpu': return valeur(piece, pc[piece]!.nom)
+    case 'ram': return valeurRam(pc.ramType!, pc.ramGo!)
+    case 'alim': return valeurAlim(pc.alim!)
+    case 'cm': return valeurCm(pc.cm!.chipset)
+    case 'boitier': return null
+  }
+}
+
 export type Ligne = { piece: Piece; nom: string; valeur: Fourchette | null }
 
 export function estimer(pc: Pc, releves: Releves) {
@@ -53,10 +43,12 @@ export function estimer(pc: Pc, releves: Releves) {
     const nom = nomPiece(pc, piece)
     if (!nom) return []
     const prix = releves[piece] ?? []
-    const valeur: Fourchette | null = prix.length
-      ? { bas: Math.round(mediane(prix)), haut: Math.round(mediane(prix)), origine: 'releves', nombre: prix.length }
-      : repere(nom)
-    return [{ piece, nom, valeur }]
+    if (prix.length) {
+      const m = Math.round(mediane(prix))
+      return [{ piece, nom, valeur: { bas: m, haut: m, releves: prix.length } }]
+    }
+    const v = estimerPiece(pc, piece)
+    return [{ piece, nom, valeur: v && enFourchette(v) }]
   })
   const chiffrees = lignes.flatMap((l) => (l.valeur ? [l.valeur] : []))
   return {
@@ -67,30 +59,45 @@ export function estimer(pc: Pc, releves: Releves) {
   }
 }
 
+/** Valeur du PC mois par mois, à pièces égales. Vide si aucune pièce ne suit un indice. */
+export function historique(lignes: Ligne[]): { mois: string; valeur: number }[] {
+  const suivies = lignes.flatMap(({ piece, nom, valeur: v }) => {
+    const f = piece === 'boitier' ? null : famille(piece, nom)
+    return f && v ? [{ f, milieu: (v.bas + v.haut) / 2 }] : []
+  })
+  if (!suivies.length) return []
+  const fixe = lignes.reduce((s, l) => s + (l.valeur ? (l.valeur.bas + l.valeur.haut) / 2 : 0), 0) - suivies.reduce((s, x) => s + x.milieu, 0)
+  // Seuls les mois connus de tous les indices concernés sont comparables.
+  const communs = suivies.map((x) => moisConnus(x.f)).reduce((a, b) => a.filter((m) => b.includes(m)))
+  return communs.map((mois) => ({
+    mois, valeur: Math.round(fixe + suivies.reduce((s, x) => s + x.milieu * evolution(x.f, moisConnus(x.f).at(-1)!, mois), 0)),
+  }))
+}
+
 export type Proposition = { nom: string; valeur: Fourchette; reserves: Constat[] }
 
 const milieu = (f: Fourchette) => (f.bas + f.haut) / 2
 
-/** Pièces du relevé qui entrent dans le budget et que rien ne rend incompatibles avec le PC. */
+/** Pièces cotées qui entrent dans le budget et que rien ne rend incompatibles avec le PC. */
 export function proposer(type: 'gpu' | 'cpu', pc: Pc, budget: number, catalogue: Catalogue, actuel?: Fourchette | null): Proposition[] {
   // Sans socket connu, impossible de conseiller un processeur.
   const socket = pc.cm?.socket ?? pc.cpu?.socket
   if (type === 'cpu' && !socket) return []
 
-  return donnees.prix.filter((p) => p.type === type && p.nom !== pc[type]?.nom).flatMap((p) => {
-    const valeur = repere(p.nom)!
-    const article = catalogue[type].find((x) => x.nom === p.nom)
-    if (!article || milieu(valeur) > budget || (actuel && milieu(valeur) <= milieu(actuel))) return []
+  return modelesCotes(type).filter((nom) => nom !== pc[type]?.nom).flatMap((nom) => {
+    const v = enFourchette(valeur(type, nom)!)
+    const article = catalogue[type].find((x) => x.nom === nom)
+    if (!article || milieu(v) > budget || (actuel && milieu(v) <= milieu(actuel))) return []
     const essai: Pc = { ...pc, [type]: article }
     // Carte mère inconnue : on la suppose identique au socket du processeur actuel.
-    if (type === 'cpu' && !pc.cm) essai.cm = { nom: '', socket: socket!, ram: null, format: null }
+    if (type === 'cpu' && !pc.cm) essai.cm = { nom: '', socket: socket!, ram: null, format: null, chipset: null, ramMax: null }
     const constats = verifier(essai)
     if (constats.some((c) => c.niveau === 'incompatible')) return []
-    return [{ nom: p.nom, valeur, reserves: constats.filter((c) => c.niveau === 'attention') }]
+    return [{ nom, valeur: v, reserves: constats.filter((c) => c.niveau === 'attention') }]
   }).sort((a, b) => milieu(b.valeur) - milieu(a.valeur))
 }
 
-const requete = (nom: string) => encodeURIComponent(nom.replace(/^(AMD|Intel|GeForce|Radeon) /, '').replace(' GB', ' Go'))
+const requete = (nom: string) => encodeURIComponent(nom.replace(/^(AMD|Intel|GeForce|Radeon) /, ''))
 export const liens = (nom: string) => ({
   leboncoin: `https://www.leboncoin.fr/recherche?text=${requete(nom)}`,
   ebay: `https://www.ebay.fr/sch/i.html?_nkw=${requete(nom)}`,
@@ -99,7 +106,7 @@ export const liens = (nom: string) => ({
 
 /** Ce qui manque pour contrôler complètement une future pièce de ce type. */
 export function manques(type: 'gpu' | 'cpu', pc: Pc): string[] {
-  if (type === 'cpu') return pc.cm ? (pc.cm.socket ? [] : ['Le socket de ta carte mère est absent du catalogue.']) : ['Ajoute ta carte mère pour confirmer le socket.']
+  if (type === 'cpu') return pc.cm ? (pc.cm.socket ? [] : ['Le socket de ta carte mère est absent du catalogue.']) : ['Ajoute ta carte mère pour confirmer la compatibilité.']
   const m: string[] = []
   if (!pc.cpu || !pc.alim) m.push('Ajoute ton processeur et ton alimentation pour contrôler la puissance.')
   else if (!pc.cpu.tdp) m.push('La consommation de ton processeur est inconnue, la puissance n\'est pas contrôlée.')

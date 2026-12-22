@@ -2,7 +2,35 @@
 
 « Combien vaut mon PC, et quelle pièce d'occasion ira dedans ? »
 
-Site entièrement statique : ni serveur, ni base de données, ni compte. La configuration tient dans l'adresse de la page.
+Site entièrement statique : ni serveur, ni base de données, ni compte. La configuration tient dans l'adresse de la page. Les prix se mettent à jour seuls, chaque jour.
+
+## Ce qui tourne tout seul
+
+| Quoi | Quand | Où |
+|---|---|---|
+| Relevé des prix, tests, construction, publication | chaque jour vers 5 h 17 UTC | `.github/workflows/prix.yml` |
+| Contrôle du site en ligne et des failles connues | juste après | `.github/workflows/prix.yml` |
+| Tests complets, avec un vrai navigateur | à chaque envoi | `.github/workflows/tests.yml` |
+| Mises à jour mineures des dépendances, fusionnées après les tests | chaque semaine | `.github/dependabot.yml` |
+
+GitHub ne lance les tâches planifiées que depuis la **branche par défaut**.
+
+En cas de problème durable, un ticket « RigMarket : intervention nécessaire » s'ouvre dans le dépôt. Il se ferme seul quand tout est rentré dans l'ordre. Un raté d'un jour ou deux ne déclenche rien.
+
+## Ce qui reste à faire à la main
+
+- **Une fois** : écrire l'adresse publique du site dans `lib/site.ts`. Elle active la surveillance.
+- **Tous les trois à cinq mois** : ajouter quelques cotes d'occasion récentes dans `lib/cotes.json`. Un ticket le rappelle. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
+
+## Mettre en ligne gratuitement (Cloudflare Pages)
+
+Dans Cloudflare, **Workers & Pages**, crée un projet Pages relié à ce dépôt :
+
+- branche de production : la branche par défaut du dépôt
+- commande de build : `npm run build`
+- dossier de sortie : `out`
+
+Choisis bien la connexion à Git : un projet créé par envoi de fichiers ne se met pas à jour seul et ne peut pas être converti. Le plan Hobby de Vercel est à éviter si le site devient commercial.
 
 ## Développer
 
@@ -10,27 +38,33 @@ Node 22 ou plus récent.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev               # http://localhost:3000
 npm test
 npm run typecheck
-npm run build      # écrit le site dans out/
+npm run build             # écrit le site dans out/
+npm run test:navigateur   # demande Google Chrome, ou CHROME=/chemin/du/navigateur
+npm run prix              # relève les prix du jour
 ```
 
-## Mettre en ligne gratuitement (Cloudflare Pages)
+## Comment un prix est calculé
 
-Dans Cloudflare, **Workers & Pages**, crée un projet Pages relié à ce dépôt :
+1. `lib/cotes.json` contient des cotes d'occasion publiées, datées et sourcées. Une même source fournit au plus un dixième environ de ce qu'elle publie.
+2. `public/donnees/marche.json` contient l'évolution du marché du neuf : l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et le [baromètre RamRadar](https://www.ramradar.fr/barometre-prix-ram) (citation de la source demandée).
+3. `lib/prix.ts` ramène chaque cote à aujourd'hui avec cet indice, prend la médiane et en déduit une fourchette et une fiabilité. Sans cote, une pièce encore en rayon est estimée d'après son prix neuf. Sans rien, elle n'est pas chiffrée.
 
-- commande de build : `npm run build`
-- dossier de sortie : `out`
-- variable d'environnement : `NODE_VERSION` = `22`
+`tests/prix.test.ts` compare le résultat à des cotes témoins qui ne servent pas au calcul.
 
-Le plan Hobby de Vercel est à éviter si le site devient commercial.
+### Garde-fous du relevé (`lib/maj.ts`)
 
-## Mettre à jour les prix (une fois par mois)
+- Colonnes, monnaie, dates et bornes sont contrôlées. Un fichier inattendu est refusé en bloc et les anciens prix restent.
+- Un indice qui varie de plus de 25 % d'un relevé à l'autre est refusé.
+- Un modèle qui varie de plus de 40 % attend sept jours de confirmation.
+- Une carte graphique vue dans une seule annonce est ignorée.
+- Rien n'est publié si un test ou la construction du site échoue.
 
-Recopie dans `lib/prix.json` les prix neufs de l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et change la date `releve`. Les noms doivent exister dans `public/donnees` : `npm test` le vérifie.
+## Compatibilité
 
-Les décotes sont dans `lib/estimation.ts` (`PARTS`). Elles sont calées sur 13 cotes publiées par [zeus-pc.com](https://zeus-pc.com/argus-occasion/) (octobre 2026) et [okaz-ia.fr](https://www.okaz-ia.fr/prix/rtx-3070) (décembre 2026). Ce sont des ordres de grandeur, à recaler régulièrement.
+Les règles sont dans `lib/compatibilite.ts` et `lib/generations.ts`. Les générations acceptées par chipset suivent les tableaux d'AMD et d'Intel, cités dans le fichier. Une donnée manquante ne vaut jamais « compatible ».
 
 ## Catalogue des pièces
 

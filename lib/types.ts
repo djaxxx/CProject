@@ -1,6 +1,9 @@
-export type Cpu = { nom: string; socket: string | null; tdp: number | null; ram: string[] }
-export type CarteMere = { nom: string; socket: string | null; ram: string | null; format: string | null }
-export type Gpu = { nom: string; tdp: number | null; longueurMin: number | null; longueurMax: number | null }
+export type Cpu = { nom: string; socket: string | null; tdp: number | null; ram: string[]; arch: string | null }
+export type CarteMere = {
+  nom: string; socket: string | null; ram: string | null; format: string | null
+  chipset: string | null; ramMax: number | null
+}
+export type Gpu = { nom: string; memoire: number | null; tdp: number | null; longueurMin: number | null; longueurMax: number | null }
 export type Boitier = { nom: string; longueurGpu: number | null; formats: string[] }
 
 export type Catalogue = { cpu: Cpu[]; cm: CarteMere[]; gpu: Gpu[]; boitier: Boitier[] }
@@ -21,3 +24,20 @@ export type Piece = (typeof PIECES)[number]
 
 /** Prix d'annonces relevés par l'utilisateur, par pièce. */
 export type Releves = Partial<Record<Piece, number[]>>
+
+/** Valeur par mois, clé « AAAA-MM ». */
+export type ParMois = Record<string, number>
+
+export type PrixNeuf = { type: 'gpu' | 'cpu'; noms: string[]; prix: number; fiches: number; mois: string }
+
+/** Contenu de public/donnees/marche.json, écrit chaque jour par scripts/maj-prix.ts. */
+export type Marche = {
+  composants: {
+    maj: string
+    indices: { gpu: ParMois; cpu: ParMois }
+    neufs: Record<string, PrixNeuf>
+    /** Variations trop fortes, retenues seulement si elles se confirment. */
+    attente: Record<string, { prix: number; depuis: string }>
+  }
+  memoire: { maj: string; indices: { DDR4: ParMois; DDR5: ParMois } }
+}

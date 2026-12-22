@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { PARTS, SOURCE_PRIX } from '@/lib/estimation'
+import { jour } from '@/components/commun'
+import { MARCHE, REMISE_ANNONCE, SENSIBILITE, SOURCES, SOURCES_MARCHE } from '@/lib/prix'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Méthode, sources et mentions | RigMarket' }
-const pct = ([bas, haut]: [number, number]) => `${Math.round(bas * 100)} à ${Math.round(haut * 100)} %`
 
 export default function Mentions() {
   return (
@@ -11,16 +11,18 @@ export default function Mentions() {
       <h1 className="text-3xl font-extrabold tracking-tight">Méthode, sources et mentions</h1>
       <section>
         <h2>Comment le prix est estimé</h2>
-        <p>Le repère part du prix neuf le plus bas constaté, puis applique une décote : {pct(PARTS.actuelle)} du neuf pour une carte graphique récente, {pct(PARTS.ancienne)} pour une ancienne génération et {pct(PARTS.processeur)} pour un processeur. C&apos;est un ordre de grandeur, pas une cote officielle.</p>
-        <p>Si tu saisis des prix d&apos;annonces, leur médiane remplace le repère. Les pièces sans prix ne sont pas comptées.</p>
+        <p>Chaque prix part de cotes d&apos;occasion publiées et datées, citées sous la pièce. Elles sont ensuite actualisées chaque jour avec l&apos;évolution du marché du neuf : quand les cartes graphiques neuves prennent 10 %, l&apos;occasion en prend environ {Math.round(SENSIBILITE.gpu * 10)}. Les prix demandés dans les annonces de cartes graphiques sont réduits de {Math.round((1 - REMISE_ANNONCE.gpu!) * 100)} % pour approcher le prix de vente. À défaut de cote, une pièce encore en rayon est estimée d&apos;après son prix neuf.</p>
+        <p>La fiabilité est bonne quand au moins deux sources récentes concordent. Elle est faible quand elles se contredisent, ou quand le prix vaut pour une catégorie entière, comme les cartes mères d&apos;un même chipset. Une pièce sans source n&apos;est pas chiffrée.</p>
+        <p>Si tu saisis des prix d&apos;annonces, leur médiane remplace l&apos;estimation. Il s&apos;agit d&apos;ordres de grandeur, pas d&apos;une cote officielle.</p>
       </section>
       <section>
         <h2>Limites de la compatibilité</h2>
-        <p>Le site compare le socket, le type de mémoire, la puissance de l&apos;alimentation, la longueur de la carte graphique et le format du boîtier. Il ne contrôle ni la version du BIOS, ni la hauteur du ventirad, ni les connecteurs. Vérifie les fiches des fabricants avant d&apos;acheter.</p>
+        <p>Le site compare le socket, le chipset et la génération du processeur, le type et la quantité de mémoire, la puissance de l&apos;alimentation, la longueur de la carte graphique et le format du boîtier. Les règles de génération suivent les tableaux d&apos;AMD et d&apos;Intel. Il ne contrôle ni la version de ton BIOS, ni la hauteur du ventirad, ni les connecteurs. Vérifie les fiches des fabricants avant d&apos;acheter.</p>
       </section>
       <section>
         <h2>Sources</h2>
-        <p>Prix neufs : <a className="lien" href={SOURCE_PRIX.url}>{SOURCE_PRIX.source}</a>, relevé du {new Date(SOURCE_PRIX.releve).toLocaleDateString('fr-FR', { dateStyle: 'long' })}, sous licence <a className="lien" href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>. Les fourchettes d&apos;occasion sont calculées par RigMarket.</p>
+        <p>Évolution des cartes graphiques et processeurs : <a className="lien" href={SOURCES_MARCHE.composants.url}>{SOURCES_MARCHE.composants.nom}</a>, sous licence <a className="lien" href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, relevé du {jour(MARCHE.composants.maj)}. Évolution de la mémoire : <a className="lien" href={SOURCES_MARCHE.memoire.url}>{SOURCES_MARCHE.memoire.nom}</a>, relevé du {jour(MARCHE.memoire.maj)}.</p>
+        <p>Cotes d&apos;occasion : {Object.values(SOURCES).map((x, i, l) => <span key={x.nom}><a className="lien" href={x.url}>{x.nom}</a>{i < l.length - 2 ? ', ' : i === l.length - 2 ? ' et ' : ''}</span>)}. Les fourchettes affichées sont calculées par RigMarket.</p>
         <p>Caractéristiques : contient des données de <a className="lien" href="https://github.com/buildcores/buildcores-open-db">BuildCores OpenDB</a>, version du 7 septembre 2026, mises à disposition sous <a className="lien" href="https://opendatacommons.org/licenses/by/1-0/">licence ODC-By 1.0</a> et réduites aux champs utiles.</p>
       </section>
       <section>
