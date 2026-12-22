@@ -43,9 +43,12 @@ jobs:
           git pull --rebase
           git push
 
-      - name: Contrôler le site en ligne et les dépendances
+      - name: Contrôler le site en ligne
+        if: github.ref_name == github.event.repository.default_branch
+        run: npm run surveiller -- --alertes "$ALERTES"
+
+      - name: Contrôler les dépendances
         run: |
-          npm run surveiller -- --alertes "$ALERTES"
           npm audit --omit=dev --audit-level=high || echo '- Une dépendance du site a une faille connue. Lance `npm audit fix`, puis `npm test`.' >> "$ALERTES"
 
       # Un seul ticket, tenu à jour, fermé tout seul quand tout rentre dans l'ordre.

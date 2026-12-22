@@ -32,7 +32,7 @@ export default function Mentions() {
       <section>
         <h2>Éditeur et hébergement</h2>
         <p>{SITE.nom} est un projet personnel. Contact : <a className="lien" href={SITE.contact}>signaler un problème</a>.</p>
-        <p>Hébergement : Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis.</p>
+        <p>Hébergement : {SITE.hebergeur}.</p>
         <p>RigMarket ne vend rien et n&apos;est affilié ni à leboncoin, ni à eBay, ni aux fabricants cités.</p>
       </section>
     </div>

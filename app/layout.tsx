@@ -7,7 +7,7 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
-  ...(SITE.url && { metadataBase: new URL(SITE.url) }),
+  metadataBase: new URL(SITE.url),
   title: 'RigMarket : combien vaut ton PC ?',
   description: "Estime ton PC pièce par pièce, vérifie la compatibilité et trouve des pièces d'occasion qui iront dedans. Gratuit et sans compte.",
 }

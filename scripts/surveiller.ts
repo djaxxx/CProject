@@ -1,43 +1,42 @@
 // Vérifie que le site en ligne répond et sert des prix récents.
-// Usage : npm run surveiller [-- --alertes fichier.md]
-// Ne fait rien tant que l'adresse publique est vide dans lib/site.ts.
+// Usage : npm run surveiller [-- --alertes fichier.md] [--essais 6]
 import fs from 'node:fs'
 import { SITE } from '../lib/site'
 import type { Marche } from '../lib/types'
 
-if (!SITE.surveille) {
-  console.log('Adresse publique absente de lib/site.ts : rien à surveiller.')
-  process.exit()
-}
+const option = (nom: string) => { const i = process.argv.indexOf(nom); return i > 0 ? process.argv[i + 1] : undefined }
 
-async function lire(chemin: string): Promise<string> {
-  for (let essai = 0; ; essai++) {
-    try {
-      const r = await fetch(SITE.surveille + chemin, { signal: AbortSignal.timeout(20_000) })
-      if (!r.ok) throw new Error(`réponse ${r.status}`)
-      return await r.text()
-    } catch (e) {
-      if (essai === 2) throw new Error(`${chemin} ne répond pas (${e instanceof Error ? e.message : e}).`)
-      await new Promise((r) => setTimeout(r, 10_000))
-    }
+type Controle = [chemin: string, verifier: (texte: string) => string | false]
+const CONTROLES: Controle[] = [
+  ['/', (t) => !t.includes('Combien vaut ton PC') && 'contenu inattendu'],
+  ['/cotes/', (t) => !t.includes('RTX 3070') && 'contenu inattendu'],
+  ...['cpu', 'cm', 'gpu', 'boitier'].map((f): Controle => [`/donnees/${f}.json`, (t) => !(JSON.parse(t).length > 100) && 'catalogue vide']),
+  ['/donnees/marche.json', (t) => {
+    const age = Math.round((Date.now() - Date.parse((JSON.parse(t) as Marche).composants.maj)) / 864e5)
+    return age > 4 && `prix vieux de ${age} jours, le site n'est plus reconstruit. Regarde les déploiements chez l'hébergeur`
+  }],
+]
+
+async function controler([chemin, verifier]: Controle): Promise<string | null> {
+  try {
+    const r = await fetch(SITE.url + chemin, { signal: AbortSignal.timeout(20_000) })
+    const probleme = r.ok ? verifier(await r.text()) : `réponse ${r.status}`
+    return probleme ? `${chemin} : ${probleme}.` : null
+  } catch (e) {
+    return `${chemin} : ${e instanceof Error ? e.message : e}.`
   }
 }
 
-const problemes: string[] = []
-const controler = (chemin: string, verifier: (texte: string) => string | false) =>
-  lire(chemin).then((t) => { const p = verifier(t); if (p) problemes.push(p) }, (e: Error) => problemes.push(e.message))
+// Une mise en ligne peut être en cours : on réessaie avant de conclure.
+const essais = Number(option('--essais') ?? 6)
+let problemes: string[] = []
+for (let i = 0; i < essais; i++) {
+  if (i) await new Promise((r) => setTimeout(r, 30_000))
+  problemes = (await Promise.all(CONTROLES.map(controler))).filter((p) => p !== null)
+  if (!problemes.length) break
+}
 
-await Promise.all([
-  controler('/', (t) => !t.includes('Combien vaut ton PC') && "La page d'accueil a un contenu inattendu."),
-  controler('/cotes/', (t) => !t.includes('RTX 3070') && 'La page des prix a un contenu inattendu.'),
-  ...['cpu', 'cm', 'gpu', 'boitier'].map((f) => controler(`/donnees/${f}.json`, (t) => !(JSON.parse(t).length > 100) && `Le catalogue ${f} est vide.`)),
-  controler('/donnees/marche.json', (t) => {
-    const age = Math.round((Date.now() - Date.parse((JSON.parse(t) as Marche).composants.maj)) / 864e5)
-    return age > 4 && `Les prix en ligne datent de ${age} jours : le site n'est plus reconstruit. Regarde les déploiements dans Cloudflare.`
-  }),
-])
-
-const texte = problemes.map((p) => `- Site en ligne : ${p}\n`).join('')
-console.log(texte || 'Le site répond et ses prix sont récents.')
-const i = process.argv.indexOf('--alertes')
-if (i > 0) fs.appendFileSync(process.argv[i + 1], texte)
+const texte = problemes.map((p) => `- Site en ligne, ${p}\n`).join('')
+console.log(texte || `${SITE.url} répond et ses prix sont récents.`)
+const fichier = option('--alertes')
+if (fichier) fs.appendFileSync(fichier, texte)

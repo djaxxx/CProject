@@ -19,18 +19,14 @@ En cas de problème durable, un ticket « RigMarket : intervention nécessaire �
 
 ## Ce qui reste à faire à la main
 
-- **Une fois** : écrire l'adresse publique du site dans `lib/site.ts`. Elle active la surveillance.
 - **Tous les trois à cinq mois** : ajouter quelques cotes d'occasion récentes dans `lib/cotes.json`. Un ticket le rappelle. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
 
-## Mettre en ligne gratuitement (Cloudflare Pages)
+## Mise en ligne
 
-Dans Cloudflare, **Workers & Pages**, crée un projet Pages relié à ce dépôt :
+Le dépôt est relié à Vercel, plan gratuit : chaque commit sur la branche par défaut est publié sur https://c-project-xi.vercel.app, relevés de prix compris. Deux conditions pour que cela reste vrai :
 
-- branche de production : la branche par défaut du dépôt
-- commande de build : `npm run build`
-- dossier de sortie : `out`
-
-Choisis bien la connexion à Git : un projet créé par envoi de fichiers ne se met pas à jour seul et ne peut pas être converti. Le plan Hobby de Vercel est à éviter si le site devient commercial.
+- **Dépôt public.** Avec un dépôt privé, le plan gratuit refuse les commits du robot, donc les prix du jour.
+- **Usage non commercial.** Avant toute publicité, affiliation ou vente, déplace le site vers Cloudflare Pages, gratuit lui aussi : projet Pages **relié à Git**, commande `npm run build`, dossier `out`. Change ensuite l'adresse et l'hébergeur dans `lib/site.ts`.
 
 ## Développer
 
