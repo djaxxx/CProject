@@ -1,18 +1,24 @@
-name: Sonde des sources
+name: Sonde
 on:
   push:
     branches: [essai-sources]
 permissions:
-  contents: read
+  contents: write
 jobs:
   sonde:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
-          UA='Mozilla/5.0 (compatible; maj-prix/1.0)'
-          for u in https://labonneconfig.fr/robots.txt https://labonneconfig.fr/indice-prix-gpu-cpu.csv https://www.ramradar.fr/robots.txt https://www.ramradar.fr/barometre-prix-ram/json https://voltrixlab.fr/robots.txt https://voltrixlab.fr/barometre/memoire/donnees.csv; do
-            echo "@@@ $u"
-            curl -sSL -A "$UA" -m 30 -o /tmp/f -w '%{http_code} %{content_type} %{size_download} %{url_effective}\n' "$u" || true
-            head -c 60000 /tmp/f; echo; rm -f /tmp/f
+          mkdir -p sonde
+          for v in 4.5.0 4.4.0 4.3.0 4.2.0 4.0.0 3.6.0; do
+            for t in GPU CPU; do
+              if [ $t = GPU ]; then c='compute_type=OPTIX&compute_type=CUDA&compute_type=HIP&compute_type=ONEAPI'; else c='compute_type=CPU'; fi
+              curl -sS -m 60 -o sonde/$t-$v.json -w "$t $v %{http_code} %{size_download} %{content_type}\n" "https://opendata.blender.org/benchmarks/query/?$c&group_by=device_name&blender_version=$v&response_type=datatables" || true
+            done
           done
+          head -c 400 sonde/GPU-4.5.0.json; echo
+          curl -sS -m 30 https://opendata.blender.org/download/ | grep -oiE 'href="[^"]*(snapshot|zip|jsonl)[^"]*"|CC0[^<]{0,120}|licen[cs]e[^<]{0,120}' | head -20
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sonde && git commit -qm 'chore: mesures Blender Open Data' && git push
