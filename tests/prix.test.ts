@@ -82,7 +82,7 @@ test('des cotes contradictoires ou anciennes baissent la fiabilité', () => {
   assert.equal(valeur('gpu', 'GeForce RTX 4090', FIGE)!.fiabilite, 'faible')
   const plusTard: Marche = structuredClone(FIGE)
   plusTard.composants.indices.gpu['2027-12'] = 148.2
-  const [avant, apres] = [valeur('gpu', 'GeForce RTX 3060 Ti', FIGE)!, valeur('gpu', 'GeForce RTX 3060 Ti', plusTard)!]
+  const [avant, apres] = [valeur('gpu', 'GeForce RTX 3060 12 Go', FIGE)!, valeur('gpu', 'GeForce RTX 3060 12 Go', plusTard)!]
   assert.notEqual(apres.fiabilite, 'bonne')
   assert.ok(apres.haut - apres.bas > avant.haut - avant.bas)
 })

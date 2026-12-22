@@ -44,7 +44,7 @@ npm run prix              # relève les prix du jour
 
 ## Comment un prix est calculé
 
-1. `lib/cotes.json` contient des cotes d'occasion publiées, datées et sourcées. Une même source fournit au plus un dixième environ de ce qu'elle publie.
+1. `lib/cotes.json` contient des cotes d'occasion publiées, datées et sourcées. Ces sites n'autorisent pas la reprise de leurs tableaux : on n'y prélève que quelques chiffres isolés, toujours cités.
 2. `public/donnees/marche.json` contient l'évolution du marché du neuf : l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et le [baromètre RamRadar](https://www.ramradar.fr/barometre-prix-ram) (citation de la source demandée).
 3. `lib/prix.ts` ramène chaque cote à aujourd'hui avec cet indice, prend la médiane et en déduit une fourchette et une fiabilité. Sans cote, une pièce encore en rayon est estimée d'après son prix neuf. Sans rien, elle n'est pas chiffrée.
 
