@@ -74,7 +74,7 @@ ecrire('gpu.json', trier([...puces].flatMap(([puce, variantes]) => {
   if (!gardees.length) gardees = [[...variantes].sort((a, b) => b[1].n - a[1].n)[0]]
   return gardees.map(([memoire, v]) => ({
     nom: gardees.length > 1 ? `${puce} ${memoire} Go` : puce, memoire, tdp: mediane(v.tdps),
-    longueurMin: v.longueurs.length ? Math.min(...v.longueurs) : null,
-    longueurMax: v.longueurs.length ? Math.max(...v.longueurs) : null,
+    longueurMin: v.longueurs.length ? Math.floor(Math.min(...v.longueurs)) : null,
+    longueurMax: v.longueurs.length ? Math.ceil(Math.max(...v.longueurs)) : null,
   }))
 })))

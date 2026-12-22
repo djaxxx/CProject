@@ -91,7 +91,8 @@ export function proposer(type: 'gpu' | 'cpu', pc: Pc, budget: number, catalogue:
     const essai: Pc = { ...pc, [type]: article }
     // Carte mère inconnue : on la suppose identique au socket du processeur actuel.
     if (type === 'cpu' && !pc.cm) essai.cm = { nom: '', socket: socket!, ram: null, format: null, chipset: null, ramMax: null }
-    const constats = verifier(essai)
+    // Un défaut déjà présent ailleurs dans le PC ne concerne pas la pièce proposée.
+    const constats = verifier(essai).filter((c) => c.pieces.includes(type))
     if (constats.some((c) => c.niveau === 'incompatible')) return []
     return [{ nom, valeur: v, reserves: constats.filter((c) => c.niveau === 'attention') }]
   }).sort((a, b) => milieu(b.valeur) - milieu(a.valeur))

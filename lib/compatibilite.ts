@@ -1,15 +1,17 @@
 import { verifierGeneration } from './generations'
-import type { CarteMere, Cpu, Pc } from './types'
+import type { CarteMere, Cpu, Pc, Piece } from './types'
 
 export type Niveau = 'ok' | 'attention' | 'incompatible'
-export type Constat = { niveau: Niveau; texte: string }
+/** `pieces` : celles que le constat met en cause. */
+export type Constat = { niveau: Niveau; texte: string; pieces: Piece[] }
+type Verdict = Omit<Constat, 'pieces'>
 
 const normaliser = (socket: string) => socket.toLowerCase().replace(/\s/g, '').replace('str4', 'tr4')
 
 /** Sockets proches : même famille, mais compatibilité à confirmer au cas par cas. */
 const FAMILLES = [['am3', 'am3+'], ['fm2', 'fm2+']]
 
-function comparerSockets(cpu: Cpu, cm: CarteMere): Constat {
+function comparerSockets(cpu: Cpu, cm: CarteMere): Verdict {
   const [a, b] = [normaliser(cpu.socket!), normaliser(cm.socket!)]
   if (FAMILLES.some((f) => f.includes(a) && f.includes(b)))
     return { niveau: 'attention', texte: `Socket ${cm.socket} : plusieurs générations existent, vérifie la liste des processeurs acceptés par la carte mère.` }
@@ -34,29 +36,30 @@ export function puissanceConseillee(pc: Pc): number | null {
 /** Ne renvoie que ce qui a pu être vérifié : une donnée manquante ne vaut jamais « compatible ». */
 export function verifier(pc: Pc): Constat[] {
   const constats: Constat[] = []
+  const noter = (pieces: Piece[], v: Verdict) => { constats.push({ ...v, pieces }) }
   const { cpu, cm, gpu, boitier, ramType, ramGo, alim } = pc
 
-  if (cpu?.socket && cm?.socket) constats.push(comparerSockets(cpu, cm))
+  if (cpu?.socket && cm?.socket) noter(['cpu', 'cm'], comparerSockets(cpu, cm))
 
   if (ramType && cm?.ram)
-    constats.push(ramType === cm.ram
+    noter(['ram', 'cm'], ramType === cm.ram
       ? { niveau: 'ok', texte: `Mémoire et carte mère sont en ${cm.ram}.` }
       : { niveau: 'incompatible', texte: `La mémoire est en ${ramType}, la carte mère n'accepte que la ${cm.ram}.` })
   else if (ramType && cpu?.ram.length && !cpu.ram.includes(ramType))
-    constats.push({ niveau: 'incompatible', texte: `Ce processeur accepte la ${cpu.ram.join(' ou ')}, pas la ${ramType}.` })
+    noter(['ram', 'cpu'], { niveau: 'incompatible', texte: `Ce processeur accepte la ${cpu.ram.join(' ou ')}, pas la ${ramType}.` })
 
   if (ramGo && cm?.ramMax && ramGo > cm.ramMax)
-    constats.push({ niveau: 'attention', texte: `La fiche de la carte mère annonce ${cm.ramMax} Go au maximum. Un BIOS récent relève parfois cette limite.` })
+    noter(['ram', 'cm'], { niveau: 'attention', texte: `La fiche de la carte mère annonce ${cm.ramMax} Go au maximum. Un BIOS récent relève parfois cette limite.` })
 
   const conseil = puissanceConseillee(pc)
   if (conseil && alim)
-    constats.push(alim >= conseil
+    noter(['alim', 'gpu', 'cpu'], alim >= conseil
       ? { niveau: 'ok', texte: `Alimentation de ${alim} W pour environ ${conseil} W conseillés.` }
       : { niveau: 'attention', texte: `Alimentation de ${alim} W, environ ${conseil} W conseillés. Vérifie la recommandation du fabricant de la carte graphique.` })
 
   if (gpu?.longueurMin && gpu.longueurMax && boitier?.longueurGpu) {
     const place = boitier.longueurGpu
-    constats.push(gpu.longueurMax <= place
+    noter(['gpu', 'boitier'], gpu.longueurMax <= place
       ? { niveau: 'ok', texte: `Le boîtier accepte les cartes jusqu'à ${place} mm.` }
       : gpu.longueurMin > place
         ? { niveau: 'incompatible', texte: `Le boîtier accepte ${place} mm, la plus courte de ces cartes mesure ${gpu.longueurMin} mm.` }
@@ -64,7 +67,7 @@ export function verifier(pc: Pc): Constat[] {
   }
 
   if (cm?.format && boitier?.formats.length)
-    constats.push(boitier.formats.includes(cm.format)
+    noter(['cm', 'boitier'], boitier.formats.includes(cm.format)
       ? { niveau: 'ok', texte: `Le boîtier accepte le format ${cm.format}.` }
       : { niveau: 'attention', texte: `Le format ${cm.format} n'est pas dans la liste du boîtier, vérifie sa fiche.` })
 

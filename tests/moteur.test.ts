@@ -111,6 +111,10 @@ test('propositions : socket, génération et budget respectés', () => {
   assert.ok(proposer('gpu', {}, 5000, cat).length >= 40)
   assert.equal(manques('gpu', {}).length, 2)
   assert.deepEqual(manques('cpu', am4), [])
+  // Mémoire incompatible et carte graphique trop longue : sans effet sur le choix d'un processeur.
+  const bancal: Pc = { ...am4, ramType: 'DDR5', gpu: gpu('GeForce RTX 5090'), boitier: { nom: 'petit', longueurGpu: 320, formats: [] } }
+  assert.deepEqual(proposer('cpu', bancal, 200, cat).map((x) => x.nom), p.map((x) => x.nom))
+  for (const x of proposer('cpu', bancal, 200, cat)) assert.ok(!x.reserves.some((r) => r.texte.includes('mm')), x.nom)
 })
 
 test("aller-retour par l'adresse, valeurs invalides ignorées", () => {
