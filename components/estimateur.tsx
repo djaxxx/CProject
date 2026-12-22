@@ -2,16 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { verifier, type Niveau } from '@/lib/compatibilite'
-import { estimer, historique, liens, lirePrix, manques, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
-import { CAPACITES, depuisAdresse, TYPES_RAM, versAdresse } from '@/lib/partage'
+import { capacite, estimer, historique, liens, lirePrix, manques, nomPiece, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
+import { cartesGeneriques, NOMS } from '@/lib/lecture'
+import { CAPACITES, CAPACITES_SSD, depuisAdresse, TYPES_RAM, TYPES_SSD, versAdresse } from '@/lib/partage'
 import { slug } from '@/lib/fiches'
 import { MARCHE } from '@/lib/prix'
 import type { Catalogue, Pc, Piece } from '@/lib/types'
 import { Courbe, FIABILITE, jour, Origine, plage } from './commun'
 import { Recherche } from './recherche'
+import { Remplir } from './remplir'
+import { Annonce, Avis } from './vente'
 
 const CLE = 'rigmarket'
-const EXEMPLE = '#cpu=AMD+Ryzen+5+5600X&gpu=GeForce+RTX+3070&ram=DDR4&go=32&w=650'
+const EXEMPLE = '#cpu=AMD+Ryzen+5+5600X&gpu=GeForce+RTX+3070&ram=DDR4&go=32&ssd=NVMe&disque=1000&w=650'
 /** Au-delà de ce délai sans relevé, le visiteur est prévenu. */
 const JOURS_FRAIS = 15
 const RELEVE = [MARCHE.composants.maj, MARCHE.memoire.maj].sort()[0]
@@ -29,7 +32,7 @@ async function charger(): Promise<Catalogue> {
     if (!r.ok) throw new Error(f)
     return r.json()
   }))
-  return { cpu, cm, gpu, boitier }
+  return { cpu, cm: [...cartesGeneriques(cm), ...cm], gpu, boitier }
 }
 
 export function Estimateur() {
@@ -76,6 +79,11 @@ export function Estimateur() {
     setPc((p) => ({ ...p, ...changement }))
     setSaisies((s) => ({ ...s, [piece]: undefined }))
   }
+  const remplacer = (suivant: Pc) => {
+    // Un prix relevé ne reste valable que pour la même pièce.
+    setSaisies((s) => Object.fromEntries(Object.entries(s).filter(([p]) => nomPiece(pc, p as Piece) === nomPiece(suivant, p as Piece))))
+    setPc(suivant)
+  }
   const vide = estimation.lignes.length === 0
   const perime = Date.now() - Date.parse(RELEVE) > JOURS_FRAIS * 864e5
   const partager = () => navigator.clipboard.writeText(location.href).then(() => setCopie('oui'), () => setCopie('echec'))
@@ -83,22 +91,25 @@ export function Estimateur() {
   return (
     <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="carte" aria-labelledby="t-pc">
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <h2 id="t-pc" className="text-xl font-bold">Ton PC</h2>
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 id="t-pc" className="text-xl font-bold">Le PC</h2>
           {vide
             ? <button type="button" className="lien min-h-11 text-sm" onClick={() => setPc(depuisAdresse(EXEMPLE, catalogue))}>Voir un exemple</button>
             : <button type="button" className="lien min-h-11 text-sm" onClick={() => { setPc({}); setSaisies({}) }}>Tout effacer</button>}
         </div>
+        <Remplir catalogue={catalogue} pc={pc} onRemplir={remplacer} />
         <div className="space-y-4">
           <Recherche label="Carte graphique" exemple="RTX 3070" liste={catalogue.gpu} valeur={pc.gpu} onChange={(gpu) => modifier('gpu', { gpu })} />
           <Recherche label="Processeur" exemple="Ryzen 5 5600X" liste={catalogue.cpu} valeur={pc.cpu} onChange={(cpu) => modifier('cpu', { cpu })} />
-          <Recherche label="Carte mère" exemple="B550 Tomahawk" liste={catalogue.cm} valeur={pc.cm} onChange={(cm) => modifier('cm', { cm })} />
+          <Recherche label="Carte mère" exemple="B550 Tomahawk, ou juste B550" liste={catalogue.cm} valeur={pc.cm} onChange={(cm) => modifier('cm', { cm })} />
           <div className="grid grid-cols-2 gap-3">
             <Choix label="Type de mémoire" valeur={pc.ramType} options={TYPES_RAM} onChange={(v) => modifier('ram', { ramType: v || undefined })} />
-            <Choix label="Capacité" valeur={pc.ramGo} options={CAPACITES} suffixe=" Go" onChange={(v) => modifier('ram', { ramGo: Number(v) || undefined })} />
+            <Choix label="Mémoire totale" valeur={pc.ramGo} options={avec(CAPACITES, pc.ramGo)} nom={(o) => `${o} Go`} onChange={(v) => modifier('ram', { ramGo: Number(v) || undefined })} />
+            <Choix label="Type de SSD" valeur={pc.ssdType} options={TYPES_SSD} onChange={(v) => modifier('ssd', { ssdType: v || undefined })} />
+            <Choix label="Capacité SSD totale" valeur={pc.ssdGo} options={avec(CAPACITES_SSD, pc.ssdGo)} nom={(o) => capacite(Number(o))} onChange={(v) => modifier('ssd', { ssdGo: Number(v) || undefined })} />
           </div>
-          <Choix label="Alimentation" valeur={pc.alim} suffixe=" W" onChange={(v) => modifier('alim', { alim: Number(v) || undefined })}
-            options={[...new Set([400, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200, 1500, ...(pc.alim ? [pc.alim] : [])])].sort((a, b) => a - b)} />
+          <Choix label="Alimentation" valeur={pc.alim} nom={(o) => `${o} W`} onChange={(v) => modifier('alim', { alim: Number(v) || undefined })}
+            options={avec([400, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200, 1500], pc.alim)} />
           <Recherche label="Boîtier" exemple="Meshify C" liste={catalogue.boitier} valeur={pc.boitier} onChange={(boitier) => modifier('boitier', { boitier })} />
         </div>
       </section>
@@ -106,7 +117,7 @@ export function Estimateur() {
       <div className="space-y-6">
         <section className="carte" aria-labelledby="t-valeur">
           <h2 id="t-valeur" className="text-xl font-bold">Sa valeur à la revente</h2>
-          {vide ? <p className="mt-2 text-slate-600">Ajoute une première pièce pour voir son prix.</p> : (
+          {vide ? <p className="mt-2 text-slate-600">Colle une annonce ou ajoute une première pièce pour voir le prix.</p> : (
             <>
               <div aria-live="polite">
                 <p className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{estimation.haut > 0 ? plage(estimation) : 'Pas encore de prix'}</p>
@@ -116,6 +127,7 @@ export function Estimateur() {
                   </p>
                 )}
               </div>
+              {estimation.haut > 0 && <Avis pc={pc} valeur={estimation} sansPrix={estimation.lignes.filter((l) => !l.valeur).map((l) => NOMS[l.piece])} onPrix={(prix) => setPc((p) => ({ ...p, prix }))} />}
               <ul className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
                 {estimation.lignes.map((l) => (
                   <LigneValeur key={`${l.piece}-${l.nom}`} ligne={l} saisie={saisies[l.piece] ?? ''} onSaisie={(v) => setSaisies((s) => ({ ...s, [l.piece]: v }))} />
@@ -147,21 +159,26 @@ export function Estimateur() {
           </section>
         )}
 
+        {/* Un prix demandé signifie que le visiteur achète : l'aide à la vente ne le concerne pas. */}
+        {estimation.haut > 0 && !pc.prix && <Annonce pc={pc} valeur={estimation} />}
         {!vide && <Propositions pc={pc} catalogue={catalogue} lignes={estimation.lignes} />}
       </div>
     </div>
   )
 }
 
-function Choix({ label, valeur, options, suffixe = '', onChange }: {
-  label: string; valeur?: string | number; options: (string | number)[]; suffixe?: string; onChange: (v: string) => void
+/** Ajoute aux choix courants une valeur inhabituelle lue dans une annonce. */
+const avec = (choix: number[], valeur?: number) => [...new Set([...choix, ...(valeur ? [valeur] : [])])].sort((a, b) => a - b)
+
+function Choix({ label, valeur, options, nom = String, onChange }: {
+  label: string; valeur?: string | number; options: (string | number)[]; nom?: (o: string | number) => string; onChange: (v: string) => void
 }) {
   return (
     <label className="block text-sm font-semibold">
       <span className="mb-1.5 block">{label}</span>
       <select className="champ font-normal" value={valeur ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Je ne sais pas</option>
-        {options.map((o) => <option key={o} value={o}>{o}{suffixe}</option>)}
+        <option value="">Inconnu</option>
+        {options.map((o) => <option key={o} value={o}>{nom(o)}</option>)}
       </select>
     </label>
   )

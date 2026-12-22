@@ -7,6 +7,8 @@ import { generationIntel, verifierGeneration } from '../lib/generations'
 import { estimer, historique, lirePrix, manques, proposer } from '../lib/estimation'
 import { chercher, indexer } from '../lib/recherche'
 import { depuisAdresse, versAdresse } from '../lib/partage'
+import { juger, nomCourt, prixDeVente, rediger } from '../lib/annonce'
+import { cartesGeneriques } from '../lib/lecture'
 import type { Catalogue, Pc } from '../lib/types'
 
 const lire = (f: string) => JSON.parse(fs.readFileSync(`public/donnees/${f}.json`, 'utf8'))
@@ -117,8 +119,41 @@ test('propositions : socket, génération et budget respectés', () => {
   for (const x of proposer('cpu', bancal, 200, cat)) assert.ok(!x.reserves.some((r) => r.texte.includes('mm')), x.nom)
 })
 
+test('prix demandé : chaque bord de la fourchette', () => {
+  const v = { bas: 500, haut: 700 }
+  const niveau = (p: number) => juger(p, v)?.niveau
+  assert.deepEqual([299, 300, 499, 500, 700, 701, 805, 806].map(niveau), ['suspect', 'bon', 'bon', 'normal', 'normal', 'haut', 'haut', 'cher'])
+  assert.deepEqual(juger(850, v), { niveau: 'cher', ecart: 150, offre: 600 })
+  assert.deepEqual(juger(450, v), { niveau: 'bon', ecart: -50, offre: null })
+  assert.equal(juger(0, v), null)
+  assert.equal(juger(100, { bas: 0, haut: 0 }), null)
+  assert.deepEqual(prixDeVente({ bas: 503, haut: 698 }), { affiche: 700, plancher: 500 })
+})
+
+test('annonce de vente : pièces exactes, inconnues entre crochets, titre court', () => {
+  const pc: Pc = { gpu: gpu('GeForce RTX 3070'), cpu: cpu('AMD Ryzen 5 5600X'), cm: trouver(cat.cm, 'MSI B450 TOMAHAWK AM4 DDR4 ATX'), ramType: 'DDR4', ramGo: 32, ssdType: 'NVMe', ssdGo: 1500, alim: 650 }
+  const { titre, texte } = rediger(pc, 720)
+  assert.equal(titre, 'PC gamer RTX 3070, Ryzen 5 5600X, 32 Go')
+  for (const l of ['- Carte mère : MSI B450 TOMAHAWK\n', '- Mémoire : DDR4 32 Go', '- Stockage : SSD NVMe 1,5 To', '- Alimentation : 650 W', 'Prix : 720 €', '[ville]']) assert.ok(texte.includes(l), l)
+  assert.equal(rediger({ gpu: gpu('GeForce RTX 3070') }, 300).titre, 'Carte graphique RTX 3070')
+  assert.ok(!rediger({ gpu: gpu('GeForce RTX 3070') }, 300).texte.includes('mon PC'))
+  assert.equal(nomCourt('NZXT H510 ATX Mid Tower Black Tempered Glass Side Panel'), 'NZXT H510')
+  assert.equal(nomCourt('Carte mère B550'), 'B550')
+  for (const x of [...cat.gpu, ...cat.cpu]) assert.ok(rediger({ gpu: gpu('GeForce RTX 4070 Ti SUPER'), cpu: cat.cpu.find((c) => c === x) }, 1).titre.length <= 50)
+})
+
+test('carte mère générique : chipset seul, socket et mémoire quand ils sont sûrs', () => {
+  const g = cartesGeneriques(cat.cm)
+  const de = (c: string) => g.find((x) => x.nom === `Carte mère ${c}`)
+  assert.deepEqual([de('B550')?.socket, de('B550')?.ram], ['AM4', 'DDR4'])
+  assert.deepEqual([de('B760')?.socket, de('B760')?.ram], ['LGA 1700', null])
+  assert.deepEqual(pire({ cpu: cpu('AMD Ryzen 5 2600'), cm: de('B550') }), ['incompatible'])
+  const complet = { ...cat, cm: [...g, ...cat.cm] }
+  assert.deepEqual(depuisAdresse('#' + versAdresse({ cm: de('B550') }), complet).cm, de('B550'))
+})
+
 test("aller-retour par l'adresse, valeurs invalides ignorées", () => {
-  const pc: Pc = { cpu: cpu('AMD Ryzen 5 5600X'), cm: cm('B550'), gpu: gpu('GeForce RTX 3070'), boitier: cat.boitier[42], ramType: 'DDR4', ramGo: 32, alim: 650 }
+  const pc: Pc = { cpu: cpu('AMD Ryzen 5 5600X'), cm: cm('B550'), gpu: gpu('GeForce RTX 3070'), boitier: cat.boitier[42], ramType: 'DDR4', ramGo: 32, ssdType: 'SATA', ssdGo: 1500, alim: 650, prix: 850 }
   assert.deepEqual(depuisAdresse('#' + versAdresse(pc), cat), pc)
   assert.ok(Object.values(depuisAdresse('#cpu=<script>&w=-5&go=7&ram=XX', cat)).every((v) => v === undefined))
 })

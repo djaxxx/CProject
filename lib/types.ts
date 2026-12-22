@@ -16,10 +16,14 @@ export type Pc = {
   boitier?: Boitier
   ramType?: string
   ramGo?: number
+  ssdType?: string
+  ssdGo?: number
   alim?: number
+  /** Prix demandé par le vendeur, pour juger une annonce. */
+  prix?: number
 }
 
-export const PIECES = ['gpu', 'cpu', 'cm', 'ram', 'alim', 'boitier'] as const
+export const PIECES = ['gpu', 'cpu', 'cm', 'ram', 'ssd', 'alim', 'boitier'] as const
 export type Piece = (typeof PIECES)[number]
 
 /** Prix d'annonces relevés par l'utilisateur, par pièce. */

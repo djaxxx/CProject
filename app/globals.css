@@ -9,6 +9,7 @@
 
 @layer components {
   .champ { @apply h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 placeholder:text-slate-500; }
+  textarea.champ { @apply h-auto py-2.5; }
   .carte { @apply rounded-2xl border border-slate-200 bg-white p-5 sm:p-6; }
   .lien { @apply font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900; }
 }

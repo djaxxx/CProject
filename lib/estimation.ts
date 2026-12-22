@@ -1,6 +1,6 @@
 import { mediane } from './calcul'
 import { verifier, type Constat } from './compatibilite'
-import { evolution, famille, modelesCotes, moisConnus, valeur, valeurAlim, valeurCm, valeurRam, type Valeur } from './prix'
+import { evolution, famille, modelesCotes, moisConnus, valeur, valeurAlim, valeurCm, valeurRam, valeurSsd, type Valeur } from './prix'
 import { PIECES, type Catalogue, type Pc, type Piece, type Releves } from './types'
 
 export type Fourchette = {
@@ -18,9 +18,13 @@ export function lirePrix(texte: string): number[] {
     .map((n) => Number(n.replace(',', '.'))).filter((n) => n > 0 && n <= 20000)
 }
 
+/** 500 donne « 500 Go », 1500 donne « 1,5 To ». */
+export const capacite = (go: number) => (go >= 1000 ? `${String(Math.round(go / 100) / 10).replace('.', ',')} To` : `${go} Go`)
+
 export function nomPiece(pc: Pc, piece: Piece): string | null {
   switch (piece) {
     case 'ram': return pc.ramType && pc.ramGo ? `${pc.ramType} ${pc.ramGo} Go` : null
+    case 'ssd': return pc.ssdType && pc.ssdGo ? `SSD ${pc.ssdType} ${capacite(pc.ssdGo)}` : null
     case 'alim': return pc.alim ? `Alimentation ${pc.alim} W` : null
     default: return pc[piece]?.nom ?? null
   }
@@ -30,6 +34,7 @@ function estimerPiece(pc: Pc, piece: Piece): Valeur | null {
   switch (piece) {
     case 'gpu': case 'cpu': return valeur(piece, pc[piece]!.nom)
     case 'ram': return valeurRam(pc.ramType!, pc.ramGo!)
+    case 'ssd': return valeurSsd(pc.ssdType!, pc.ssdGo!)
     case 'alim': return valeurAlim(pc.alim!)
     case 'cm': return valeurCm(pc.cm!.chipset)
     case 'boitier': return null
@@ -62,7 +67,7 @@ export function estimer(pc: Pc, releves: Releves) {
 /** Valeur du PC mois par mois, à pièces égales. Vide si aucune pièce ne suit un indice. */
 export function historique(lignes: Ligne[]): { mois: string; valeur: number }[] {
   const suivies = lignes.flatMap(({ piece, nom, valeur: v }) => {
-    const f = piece === 'boitier' ? null : famille(piece, nom)
+    const f = piece === 'boitier' || piece === 'ssd' ? null : famille(piece, nom)
     return f && v ? [{ f, milieu: (v.bas + v.haut) / 2 }] : []
   })
   if (!suivies.length) return []

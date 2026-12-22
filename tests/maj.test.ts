@@ -118,7 +118,7 @@ test('alertes : silence sur un raté passager, signal sur une vraie panne', () =
   const panne = alertes(m, '2026-12', '2026-12-26', { composants: 'réponse 503' })
   assert.equal(panne.length, 2)
   assert.match(panne[0], /4 jours\. réponse 503/)
-  assert.match(alertes(m, '2026-07', JOUR)[0], /cotes récentes/)
+  assert.match(alertes(m, '2026-07', JOUR)[0], /template=cotes\.yml/)
 })
 
 test('CSV : guillemets et virgules', () => {

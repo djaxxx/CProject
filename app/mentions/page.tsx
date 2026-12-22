@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { jour } from '@/components/commun'
-import { MARCHE, REMISE_ANNONCE, SENSIBILITE, SOURCES, SOURCES_MARCHE } from '@/lib/prix'
+import { COTES, MARCHE, REMISE_ANNONCE, SENSIBILITE, SOURCES, SOURCES_MARCHE } from '@/lib/prix'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Méthode, sources et mentions | RigMarket' }
@@ -13,7 +13,7 @@ export default function Mentions() {
         <h2>Comment le prix est estimé</h2>
         <p>Chaque prix part de cotes d&apos;occasion publiées et datées, citées sous la pièce. Elles sont ensuite actualisées chaque jour avec l&apos;évolution du marché du neuf : quand les cartes graphiques neuves prennent 10 %, l&apos;occasion en prend environ {Math.round(SENSIBILITE.gpu * 10)}. Les prix demandés dans les annonces de cartes graphiques sont réduits de {Math.round((1 - REMISE_ANNONCE.gpu!) * 100)} % pour approcher le prix de vente. À défaut de cote, une pièce encore en rayon est estimée d&apos;après son prix neuf.</p>
         <p>La fiabilité est bonne quand au moins deux sources récentes concordent. Elle est faible quand elles se contredisent, ou quand le prix vaut pour une catégorie entière, comme les cartes mères d&apos;un même chipset. Une pièce sans source n&apos;est pas chiffrée.</p>
-        <p>Si tu saisis des prix d&apos;annonces, leur médiane remplace l&apos;estimation. Il s&apos;agit d&apos;ordres de grandeur, pas d&apos;une cote officielle.</p>
+        <p>Si tu saisis des prix d&apos;annonces, leur médiane remplace l&apos;estimation. Un prix demandé est jugé normal dans la fourchette, un peu cher jusqu&apos;à 15 % au-dessus, trop cher au-delà. Il s&apos;agit d&apos;ordres de grandeur, pas d&apos;une cote officielle.</p>
       </section>
       <section>
         <h2>Limites de la compatibilité</h2>
@@ -22,12 +22,12 @@ export default function Mentions() {
       <section>
         <h2>Sources</h2>
         <p>Évolution des cartes graphiques et processeurs : <a className="lien" href={SOURCES_MARCHE.composants.url}>{SOURCES_MARCHE.composants.nom}</a>, sous licence <a className="lien" href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, relevé du {jour(MARCHE.composants.maj)}. Évolution de la mémoire : <a className="lien" href={SOURCES_MARCHE.memoire.url}>{SOURCES_MARCHE.memoire.nom}</a>, relevé du {jour(MARCHE.memoire.maj)}.</p>
-        <p>Cotes d&apos;occasion : {Object.values(SOURCES).map((x, i, l) => <span key={x.nom}><a className="lien" href={x.url}>{x.nom}</a>{i < l.length - 2 ? ', ' : i === l.length - 2 ? ' et ' : ''}</span>)}. Les fourchettes affichées sont calculées par RigMarket.</p>
+        <p>Cotes d&apos;occasion : {Object.entries(SOURCES).filter(([k]) => k !== 'rigmarket' && COTES.some((c) => c.source === k)).map(([, x]) => x).map((x, i, l) => <span key={x.nom}><a className="lien" href={x.url}>{x.nom}</a>{i < l.length - 2 ? ', ' : i === l.length - 2 ? ' et ' : ''}</span>)}. Les fourchettes affichées sont calculées par RigMarket.</p>
         <p>Caractéristiques : contient des données de <a className="lien" href="https://github.com/buildcores/buildcores-open-db">BuildCores OpenDB</a>, version du 7 septembre 2026, mises à disposition sous <a className="lien" href="https://opendatacommons.org/licenses/by/1-0/">licence ODC-By 1.0</a> et réduites aux champs utiles.</p>
       </section>
       <section>
         <h2>Vie privée</h2>
-        <p>Pas de compte, de cookie ni de mesure d&apos;audience. Ta configuration reste dans ton navigateur et dans l&apos;adresse de la page. Elle n&apos;est transmise que si tu partages le lien.</p>
+        <p>Pas de compte, de cookie ni de mesure d&apos;audience. Ta configuration reste dans ton navigateur et dans l&apos;adresse de la page. Elle n&apos;est transmise que si tu partages le lien. Les annonces collées et la détection du PC sont traitées dans ton navigateur : rien n&apos;est envoyé.</p>
       </section>
       <section>
         <h2>Éditeur et hébergement</h2>

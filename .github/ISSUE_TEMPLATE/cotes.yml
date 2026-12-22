@@ -1,0 +1,32 @@
+name: Mettre à jour des prix d'occasion
+description: Réservé au propriétaire du dépôt. Les prix sont contrôlés, enregistrés et publiés tout seuls.
+title: Cotes à jour
+body:
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      description: Choisis « Relevé RigMarket » pour des prix que tu as notés toi-même dans des annonces.
+      options:
+        - Relevé RigMarket
+        - Zeus PC
+        - racingtech.fr
+        - FlipDeal
+        - Xyrotek
+        - JeChange
+    validations:
+      required: true
+  - type: textarea
+    id: cotes
+    attributes:
+      label: Cotes
+      description: Une ligne par prix. Répète la pièce si tu as noté plusieurs prix, la médiane sera retenue. N'en reprends que quelques-uns par site, ces tableaux ne sont pas libres de droits.
+      placeholder: |
+        RTX 3070 ; 300
+        Ryzen 5 5600X ; 110
+        B550 ; 90
+        DDR4 32 Go ; 165
+        NVMe 1 To ; 120
+        650 W ; 40
+    validations:
+      required: true

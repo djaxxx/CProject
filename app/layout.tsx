@@ -8,8 +8,8 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: 'RigMarket : combien vaut ton PC ?',
-  description: "Estime ton PC pièce par pièce, vérifie la compatibilité et trouve des pièces d'occasion qui iront dedans. Gratuit et sans compte.",
+  title: 'RigMarket : combien vaut ce PC ?',
+  description: "Estime un PC d'occasion pièce par pièce, vérifie si une annonce est au bon prix et trouve des pièces compatibles. Gratuit et sans compte.",
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

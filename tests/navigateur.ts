@@ -87,7 +87,44 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
     await vierge.close()
 
     await page.getByRole('button', { name: 'Tout effacer' }).click()
-    await valeur.getByText('Ajoute une première pièce').waitFor()
+    await valeur.getByText(/ajoute une première pièce/).waitFor()
+    assert.deepEqual(erreurs, [])
+    await page.close()
+  })
+
+  test(`coller une annonce, juger son prix, vendre : ${nom}`, async () => {
+    const { page, erreurs } = await ouvrir(largeur)
+    const section = (titre: string) => page.getByRole('region', { name: titre })
+    await page.goto(base)
+    await page.getByRole('button', { name: 'Coller une annonce' }).click()
+    await page.getByRole('textbox', { name: /Texte de l'annonce/ }).fill('PC gamer\nCarte graphique : MSI RTX 3070 8 Go\nProcesseur : Ryzen 5 5600X\nCarte mère : MSI B550 Tomahawk\n2x16 Go DDR4\nSSD NVMe 1 To\nAlim 650W\nPrix : 2 500 €')
+    await page.getByRole('button', { name: 'Remplir les pièces' }).click()
+    await page.getByRole('status').getByText(/À compléter si tu les connais : boîtier/).waitFor()
+    assert.match(await page.getByRole('combobox', { name: 'Carte mère' }).inputValue(), /B550 TOMAHAWK/)
+    assert.equal(await page.getByRole('combobox', { name: 'Capacité SSD totale' }).inputValue(), '1000')
+
+    const valeur = section('Sa valeur à la revente')
+    await valeur.getByText('Trop cher').waitFor()
+    await valeur.getByText(/Propose plutôt/).waitFor()
+    await capturer(page, `${nom}-annonce`)
+    assert.ok(await deborde(page) <= 0, 'débordement horizontal')
+    assert.equal(await section('Le vendre').count(), 0)
+    await valeur.getByRole('textbox', { name: /Prix demandé/ }).fill('20')
+    await valeur.getByText('Anormalement bas').waitFor()
+
+    // Un texte sans pièce ne vide rien.
+    await page.getByRole('button', { name: 'Lire un autre texte' }).click()
+    await page.getByRole('textbox', { name: /Texte de l'annonce/ }).fill('Bonjour, je vends un vélo')
+    await page.getByRole('button', { name: 'Remplir les pièces' }).click()
+    await page.getByText(/Aucune pièce reconnue/).waitFor()
+    assert.match(await page.getByRole('combobox', { name: 'Processeur' }).inputValue(), /5600X/)
+
+    await valeur.getByRole('textbox', { name: /Prix demandé/ }).fill('')
+    await section('Le vendre').getByText("Voir l'annonce prête à publier").click()
+    assert.match(await section('Le vendre').getByRole('textbox', { name: 'Titre' }).inputValue(), /^PC gamer RTX 3070, Ryzen 5 5600X/)
+    assert.match(await section('Le vendre').getByRole('textbox', { name: /Description/ }).inputValue(), /Carte mère : MSI MAG B550 TOMAHAWK/)
+    await capturer(page, `${nom}-vente`)
+    assert.ok(await deborde(page) <= 0, 'débordement horizontal')
     assert.deepEqual(erreurs, [])
     await page.close()
   })
@@ -122,3 +159,31 @@ test('des prix trop vieux préviennent le visiteur', async () => {
   await page.getByText(/Le dernier relevé de prix date du/).waitFor()
   await page.close()
 })
+
+for (const [cas, rendu, attendu] of [
+  ['reconnue', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)', /Carte graphique détectée : GeForce RTX 4070 SUPER/],
+  ['masquée par Firefox', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar', /cache le modèle exact/],
+] as const) {
+  test(`détection de la carte graphique : ${cas}, puis fiche Windows`, async () => {
+    const { page, erreurs } = await ouvrir(1280)
+    // En texte : tsx ajouterait à une fonction un utilitaire absent de la page.
+    await page.addInitScript({ content: `HTMLCanvasElement.prototype.getContext = () => ({
+      RENDERER: 1, getParameter: () => ${JSON.stringify(rendu)},
+      getExtension: (n) => (n === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 2 } : null),
+    })` })
+    await page.goto(base)
+    await page.getByRole('button', { name: 'Détecter ce PC' }).click()
+    await page.getByText(attendu).waitFor()
+    await page.getByRole('textbox', { name: /Informations système/ }).fill('Processeur\tAMD Ryzen 7 7800X3D 8-Core Processor, 4201 MHz\nProduit de la carte de base\tB650 GAMING X AX\nMémoire physique (RAM) installée\t48,0 Go')
+    await page.getByRole('button', { name: 'Remplir les pièces' }).click()
+    await page.getByRole('status').getByText(/Processeur, carte mère et mémoire trouvés/).waitFor()
+    assert.match(await page.getByRole('combobox', { name: 'Processeur' }).inputValue(), /7800X3D/)
+    assert.equal(await page.getByRole('combobox', { name: 'Mémoire totale' }).inputValue(), '48')
+    assert.equal(/4070 SUPER/.test(await page.getByRole('combobox', { name: 'Carte graphique' }).inputValue()), cas === 'reconnue')
+    if (cas === 'reconnue') await capturer(page, 'ordinateur-detection')
+    await page.getByRole('button', { name: /Annuler/ }).click()
+    assert.equal(await page.getByRole('combobox', { name: 'Processeur' }).inputValue(), '')
+    assert.deepEqual(erreurs, [])
+    await page.close()
+  })
+}

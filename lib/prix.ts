@@ -15,7 +15,7 @@ export const SOURCES_MARCHE = {
   memoire: { nom: 'Baromètre RamRadar', url: 'https://www.ramradar.fr/barometre-prix-ram' },
 }
 type Source = keyof typeof SOURCES
-export type TypeCote = 'gpu' | 'cpu' | 'ram' | 'cm' | 'alim'
+export type TypeCote = 'gpu' | 'cpu' | 'ram' | 'ssd' | 'cm' | 'alim'
 /** `nature` précise une cote qui s'écarte de l'habitude de sa source. */
 export type Cote = { type: TypeCote; nom: string; prix: number; mois: string; source: Source; n?: number; nature?: string }
 export const COTES = cotesJson.cotes as Cote[]
@@ -84,7 +84,7 @@ export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COT
     return { centre, bas: centre * 0.8, haut: Math.min(centre * 1.2, neuf.prix * 0.95), fiabilite: neuf.fiches >= 5 ? 'moyenne' : 'faible', cotes: [], neuf: repereNeuf }
   }
 
-  const actuel = f ? moisConnus(f, marche).at(-1)! : siennes.map((c) => c.mois).sort().at(-1)!
+  const actuel = f ? moisConnus(f, marche).at(-1)! : marche.composants.maj.slice(0, 7)
   const projetees = siennes.map((c) => c.prix
     * ((c.nature ?? SOURCES[c.source].nature) === 'annonces' ? REMISE_ANNONCE[type] ?? 1 : 1)
     * (f ? evolution(f, c.mois, actuel, marche) : 1)).sort((a, b) => a - b)
@@ -109,21 +109,23 @@ export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COT
   }
 }
 
-const inferieure = (type: 'ram' | 'alim', valeurs: number[], cible: number) =>
-  valeurs.filter((v) => v <= cible).sort((a, b) => b - a)[0] ?? (type === 'ram' ? Math.min(...valeurs) : undefined)
+const inferieure = (type: 'ram' | 'ssd' | 'alim', valeurs: number[], cible: number) =>
+  valeurs.filter((v) => v <= cible).sort((a, b) => b - a)[0] ?? (type === 'alim' ? undefined : Math.min(...valeurs))
 
-/** Mémoire : au gigaoctet près, d'après la capacité cotée la plus proche en dessous. */
-export function valeurRam(type: string, go: number, marche = MARCHE, cotes = COTES): Valeur | null {
-  const directe = valeur('ram', `${type} ${go} Go`, marche, cotes)
+/** Mémoire et SSD : au gigaoctet près, d'après la capacité cotée la plus proche en dessous. */
+function auGo(piece: 'ram' | 'ssd', type: string, go: number, marche: Marche, cotes: Cote[]): Valeur | null {
+  const directe = valeur(piece, `${type} ${go} Go`, marche, cotes)
   if (directe) return directe
-  const cotees = cotes.filter((c) => c.type === 'ram' && c.nom.startsWith(type)).map((c) => Number(c.nom.split(' ')[1]))
+  const cotees = cotes.filter((c) => c.type === piece && c.nom.startsWith(`${type} `)).map((c) => Number(c.nom.split(' ')[1]))
   if (!cotees.length) return null
-  const base = inferieure('ram', cotees, go)!
-  const v = valeur('ram', `${type} ${base} Go`, marche, cotes)!
+  const base = inferieure(piece, cotees, go)!
+  const v = valeur(piece, `${type} ${base} Go`, marche, cotes)!
   const k = go / base
   const fiabilite = v.fiabilite === 'bonne' ? 'moyenne' : v.fiabilite
-  return { ...v, centre: v.centre * k, bas: v.centre * k * 0.82, haut: v.centre * k * 1.18, fiabilite, deduit: `Déduit du prix au Go de la ${type} ${base} Go.` }
+  return { ...v, centre: v.centre * k, bas: v.centre * k * 0.82, haut: v.centre * k * 1.18, fiabilite, deduit: `Déduit du prix au Go d'${piece === 'ram' ? 'une mémoire' : 'un SSD'} ${type} de ${base} Go.` }
 }
+export const valeurRam = (type: string, go: number, marche = MARCHE, cotes = COTES) => auGo('ram', type, go, marche, cotes)
+export const valeurSsd = (type: string, go: number, marche = MARCHE, cotes = COTES) => auGo('ssd', type, go, marche, cotes)
 
 /** Alimentation : la puissance cotée la plus proche en dessous. Rien sous la plus petite cotée. */
 export function valeurAlim(watts: number, cotes = COTES): Valeur | null {

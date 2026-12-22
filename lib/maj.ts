@@ -1,4 +1,5 @@
 import { mediane, moisEntre } from './calcul'
+import { SITE } from './site'
 import type { Marche, ParMois, PrixNeuf } from './types'
 
 /**
@@ -196,6 +197,6 @@ export function alertes(marche: Marche, derniereCote: string, aujourdhui: string
     if (age >= 3) liste.push(`Prix ${nom} : pas de relevé valable depuis ${age} jours. ${erreurs[cle] ?? ''}`.trim())
   }
   const age = jours(`${derniereCote}-15`, aujourdhui)
-  if (age > 150) liste.push(`Cotes d'occasion : la plus récente date de ${derniereCote}. Ajoute quelques cotes récentes dans \`lib/cotes.json\` pour recaler les estimations.`)
+  if (age > 150) liste.push(`Cotes d'occasion : la plus récente date de ${derniereCote}. Ajoute quelques prix récents avec [ce formulaire](${SITE.contact}/new?template=cotes.yml) pour recaler les estimations.`)
   return liste
 }

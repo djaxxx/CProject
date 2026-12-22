@@ -13,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "catalogue": "node scripts/catalogue.mjs",
     "test:navigateur": "tsx --test tests/navigateur.ts",
+    "cotes": "tsx scripts/ajouter-cotes.ts",
     "prix": "tsx scripts/maj-prix.ts",
     "surveiller": "tsx scripts/surveiller.ts"
   },

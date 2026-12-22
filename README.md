@@ -1,6 +1,6 @@
 # RigMarket
 
-« Combien vaut mon PC, et quelle pièce d'occasion ira dedans ? »
+« Combien vaut ce PC, son annonce est-elle au bon prix, et quelle pièce d'occasion ira dedans ? »
 
 Site entièrement statique : ni serveur, ni base de données, ni compte. La configuration tient dans l'adresse de la page. Les prix se mettent à jour seuls, chaque jour.
 
@@ -9,6 +9,7 @@ Site entièrement statique : ni serveur, ni base de données, ni compte. La conf
 | Quoi | Quand | Où |
 |---|---|---|
 | Relevé des prix, tests, construction, publication | chaque jour vers 5 h 17 UTC | `.github/workflows/prix.yml` |
+| Cotes envoyées par formulaire : contrôle, tests, publication | dès l'envoi | `.github/workflows/cotes.yml` |
 | Contrôle du site en ligne et des failles connues | juste après | `.github/workflows/prix.yml` |
 | Tests complets, avec un vrai navigateur | à chaque envoi | `.github/workflows/tests.yml` |
 | Mises à jour mineures des dépendances, fusionnées après les tests | chaque semaine | `.github/dependabot.yml` |
@@ -19,7 +20,7 @@ En cas de problème durable, un ticket « RigMarket : intervention nécessaire �
 
 ## Ce qui reste à faire à la main
 
-- **Tous les trois à cinq mois** : ajouter quelques cotes d'occasion récentes dans `lib/cotes.json`. Un ticket le rappelle. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
+- **Tous les trois à cinq mois** : ajouter quelques prix d'occasion récents avec [ce formulaire](https://github.com/djaxxx/CProject/issues/new?template=cotes.yml), sans toucher au code. Un ticket le rappelle. Seul le propriétaire du dépôt est pris en compte. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
 
 ## Mise en ligne
 
@@ -57,6 +58,12 @@ npm run prix              # relève les prix du jour
 - Un modèle qui varie de plus de 40 % attend sept jours de confirmation.
 - Une carte graphique vue dans une seule annonce est ignorée.
 - Rien n'est publié si un test ou la construction du site échoue.
+
+## Lire une annonce ou un PC
+
+`lib/lecture.ts` retrouve les pièces dans un texte libre : annonce, copie d'« Informations système » de Windows ou fichier DxDiag. La carte graphique peut aussi être lue par le navigateur, sauf dans Firefox, qui masque le modèle. Tout se passe chez le visiteur. Ce qui est déduit est signalé à l'écran.
+
+Une annonce mal lue ? Ajoute son texte, sans nom ni adresse, à la liste de `tests/lecture.test.ts`, puis corrige jusqu'à ce que le test passe.
 
 ## Compatibilité
 

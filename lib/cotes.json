@@ -24,6 +24,11 @@
       "nom": "JeChange",
       "url": "https://www.jechange.fr/telecom/internet/news/pc-5-ans-revendre-pieces-ram-carte-graphique-ssd-penurie-ia",
       "nature": "annonces"
+    },
+    "rigmarket": {
+      "nom": "Relevé RigMarket",
+      "url": "/mentions/",
+      "nature": "annonces"
     }
   },
   "cotes": [
@@ -128,6 +133,21 @@
     {"type": "alim", "nom": "550", "prix": 26, "mois": "2026-12", "source": "flipdeal", "n": 103},
     {"type": "alim", "nom": "650", "prix": 40, "mois": "2026-12", "source": "flipdeal", "n": 133},
     {"type": "alim", "nom": "750", "prix": 55, "mois": "2026-12", "source": "flipdeal", "n": 126},
-    {"type": "alim", "nom": "850", "prix": 65, "mois": "2026-12", "source": "flipdeal", "n": 66}
+    {"type": "alim", "nom": "850", "prix": 65, "mois": "2026-12", "source": "flipdeal", "n": 66},
+    {"type": "ssd", "nom": "NVMe 250 Go", "prix": 26, "mois": "2026-12", "source": "flipdeal", "n": 572},
+    {"type": "ssd", "nom": "NVMe 500 Go", "prix": 55, "mois": "2026-12", "source": "racingtech", "n": 650},
+    {"type": "ssd", "nom": "NVMe 1000 Go", "prix": 120, "mois": "2026-12", "source": "racingtech", "n": 625},
+    {"type": "ssd", "nom": "NVMe 1000 Go", "prix": 120, "mois": "2026-12", "source": "flipdeal", "n": 510},
+    {"type": "ssd", "nom": "NVMe 2000 Go", "prix": 250, "mois": "2026-12", "source": "racingtech", "n": 358},
+    {"type": "ssd", "nom": "NVMe 4000 Go", "prix": 478, "mois": "2026-12", "source": "flipdeal", "n": 91},
+    {"type": "ssd", "nom": "SATA 250 Go", "prix": 25, "mois": "2026-12", "source": "flipdeal", "n": 167},
+    {"type": "ssd", "nom": "SATA 500 Go", "prix": 55, "mois": "2026-12", "source": "racingtech", "n": 413},
+    {"type": "ssd", "nom": "SATA 1000 Go", "prix": 100, "mois": "2026-12", "source": "racingtech", "n": 257},
+    {"type": "ssd", "nom": "SATA 1000 Go", "prix": 92, "mois": "2026-12", "source": "flipdeal", "n": 125},
+    {"type": "ssd", "nom": "SATA 2000 Go", "prix": 180, "mois": "2026-12", "source": "flipdeal", "n": 49},
+    {"type": "cm", "nom": "A520", "prix": 46, "mois": "2026-12", "source": "flipdeal", "n": 67},
+    {"type": "cm", "nom": "B560", "prix": 95, "mois": "2026-12", "source": "flipdeal", "n": 22},
+    {"type": "cm", "nom": "B850", "prix": 135, "mois": "2026-12", "source": "flipdeal", "n": 66},
+    {"type": "cm", "nom": "H610", "prix": 49, "mois": "2026-12", "source": "flipdeal", "n": 25}
   ]
 }
