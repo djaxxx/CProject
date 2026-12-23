@@ -8,7 +8,7 @@ Site entièrement statique : ni serveur, ni base de données, ni compte. La conf
 
 | Quoi | Quand | Où |
 |---|---|---|
-| Relevé des prix, tests, construction, publication | chaque jour vers 5 h 17 UTC | `.github/workflows/prix.yml` |
+| Relevé des prix, tests, construction, publication | deux fois par jour, vers 5 h 17 et 11 h 47 UTC, le second passage rattrapant le premier | `.github/workflows/prix.yml` |
 | Cotes envoyées par formulaire : contrôle, tests, publication | dès l'envoi | `.github/workflows/cotes.yml` |
 | Contrôle du site en ligne et des failles connues | juste après | `.github/workflows/prix.yml` |
 | Tests complets, avec un vrai navigateur | à chaque envoi | `.github/workflows/tests.yml` |

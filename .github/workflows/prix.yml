@@ -1,7 +1,9 @@
 name: Prix du jour
 on:
   schedule:
+    # GitHub lance parfois une tâche en retard, ou pas du tout : le second passage rattrape le premier.
     - cron: '17 5 * * *'
+    - cron: '47 11 * * *'
   workflow_dispatch:
   # Rejoue le relevé dès que le script ou ce fichier change.
   push:
