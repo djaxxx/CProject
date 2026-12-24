@@ -20,7 +20,7 @@ const CONTROLES: Controle[] = [
 async function controler([chemin, verifier]: Controle): Promise<string | null> {
   try {
     const r = await fetch(SITE.url + chemin, { signal: AbortSignal.timeout(20_000) })
-    const probleme = r.ok ? verifier(await r.text()) : `réponse ${r.status}`
+    const probleme = r.ok ? verifier(await r.text()) : r.status === 404 ? 'page introuvable' : r.status >= 500 ? 'panne chez l\'hébergeur' : 'accès refusé'
     return probleme ? `${chemin} : ${probleme}.` : null
   } catch (e) {
     // Le message d'erreur peut citer la réponse reçue : il ne doit pas finir dans un ticket public.
