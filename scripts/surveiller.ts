@@ -13,7 +13,7 @@ const CONTROLES: Controle[] = [
   ...['cpu', 'cm', 'gpu', 'boitier'].map((f): Controle => [`/donnees/${f}.json`, (t) => !(JSON.parse(t).length > 100) && 'catalogue vide']),
   ['/donnees/marche.json', (t) => {
     const age = Math.round((Date.now() - Date.parse((JSON.parse(t) as Marche).composants.maj)) / 864e5)
-    return age > 4 && `prix vieux de ${age} jours, le site n'est plus reconstruit. Regarde les déploiements chez l'hébergeur`
+    return !(age <= 4) && `prix vieux de plus de 4 jours, le site n'est plus reconstruit. Regarde les déploiements chez l'hébergeur`
   }],
 ]
 
@@ -23,7 +23,8 @@ async function controler([chemin, verifier]: Controle): Promise<string | null> {
     const probleme = r.ok ? verifier(await r.text()) : `réponse ${r.status}`
     return probleme ? `${chemin} : ${probleme}.` : null
   } catch (e) {
-    return `${chemin} : ${e instanceof Error ? e.message : e}.`
+    // Le message d'erreur peut citer la réponse reçue : il ne doit pas finir dans un ticket public.
+    return `${chemin} : ${e instanceof SyntaxError ? 'contenu illisible' : 'pas de réponse'}.`
   }
 }
 
