@@ -8,7 +8,7 @@ const option = (nom: string) => { const i = process.argv.indexOf(nom); return i 
 
 type Controle = [chemin: string, verifier: (texte: string) => string | false]
 const CONTROLES: Controle[] = [
-  ['/', (t) => !t.includes(SITE.titre) && 'contenu inattendu'],
+  ['/', (t) => (!t.includes(SITE.titre) ? 'contenu inattendu' : !t.includes('Content-Security-Policy') && 'la règle de sécurité manque dans la page')],
   ['/cotes/', (t) => !t.includes('RTX 3070') && 'contenu inattendu'],
   ...['cpu', 'cm', 'gpu', 'boitier'].map((f): Controle => [`/donnees/${f}.json`, (t) => !(JSON.parse(t).length > 100) && 'catalogue vide']),
   ['/donnees/marche.json', (t) => {

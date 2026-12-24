@@ -33,7 +33,7 @@ export default function Mentions() {
       </section>
       <section>
         <h2>Vie privée</h2>
-        <p>Pas de compte, de cookie ni de mesure d&apos;audience. Ta configuration reste dans ton navigateur et dans l&apos;adresse de la page. Elle n&apos;est transmise que si tu partages le lien. Les annonces collées et la détection du PC sont traitées dans ton navigateur : rien n&apos;est envoyé.{REMUNERE && " En suivant un lien eBay, tu quittes RigMarket : eBay sait que tu viens d'ici et applique ses propres règles."}</p>
+        <p>Pas de compte, de cookie ni de mesure d&apos;audience. Ta configuration et les annonces que tu gardes pour comparer restent dans ton navigateur et dans l&apos;adresse de la page. Elle n&apos;est transmise que si tu partages le lien. Les annonces collées et la détection du PC sont traitées dans ton navigateur : rien n&apos;est envoyé.{REMUNERE && " En suivant un lien eBay, tu quittes RigMarket : eBay sait que tu viens d'ici et applique ses propres règles."}</p>
       </section>
       <section>
         <h2>Éditeur et hébergement</h2>

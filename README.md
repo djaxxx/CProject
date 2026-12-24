@@ -13,6 +13,8 @@ Site entièrement statique : ni serveur, ni base de données, ni compte. La conf
 | Contrôle du site en ligne et des failles connues | juste après | `.github/workflows/prix.yml` |
 | Tests complets, avec un vrai navigateur | à chaque envoi | `.github/workflows/tests.yml` |
 | Mises à jour mineures des dépendances, fusionnées après les tests | chaque semaine | `.github/dependabot.yml` |
+| Recherche de failles dans le code (CodeQL) | à chaque envoi et chaque lundi | `.github/workflows/codeql.yml` |
+| Passage à l'adresse Cloudflare, une fois le projet créé | dans les minutes ou les heures qui suivent | `.github/workflows/bascule.yml` |
 
 GitHub ne lance les tâches planifiées que depuis la **branche par défaut**.
 
@@ -20,11 +22,11 @@ En cas de problème durable, un ticket « RigMarket : intervention nécessaire �
 
 ## Ce qui reste à faire à la main
 
-- **Tous les trois à cinq mois** : ajouter quelques prix d'occasion récents avec [ce formulaire](https://github.com/djaxxx/CProject/issues/new?template=cotes.yml), sans toucher au code. Un ticket le rappelle. Seul le propriétaire du dépôt est pris en compte. Les alimentations n'ont pas encore de prix : c'est le premier relevé à faire. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
+- **Tous les trois à cinq mois** : ajouter quelques prix d'occasion récents avec [ce formulaire](https://github.com/djaxxx/CProject/issues/new?template=cotes.yml), sans toucher au code. Un ticket le rappelle. Seul le propriétaire du dépôt est pris en compte. Les alimentations et les anciennes cartes mères n'ont qu'un repère large (`lib/reperes.ts`) : ce sont les relevés les plus utiles. Aucune source d'occasion française réutilisable et automatisable n'a été trouvée : l'API d'eBay interdit d'en tirer des prix conseillés.
 
 ## Mise en ligne
 
-Le dépôt est relié à Vercel, plan gratuit : chaque commit sur la branche par défaut est publié sur https://c-project-xi.vercel.app, relevés de prix compris. Le dépôt doit rester public, sinon le plan gratuit refuse les commits du robot.
+Le dépôt est relié à Vercel, plan gratuit : chaque commit sur la branche par défaut est publié, relevés de prix compris, à l'adresse écrite dans `lib/site.ts`. Le dépôt doit rester public, sinon le plan gratuit refuse les commits du robot.
 
 Ce plan interdit tout usage commercial, affiliation comprise. Le site est prêt pour Cloudflare Pages, gratuit et sans cette limite.
 
@@ -32,13 +34,9 @@ Ce plan interdit tout usage commercial, affiliation comprise. Le site est prêt 
 
 1. Sur https://dash.cloudflare.com : **Workers & Pages**, **Create application**, puis le lien **Pages** en bas de la page, **Import an existing Git repository**. N'autorise que ce dépôt.
 2. Nom du projet : il devient l'adresse, par exemple `rigmarket-fr` donne `rigmarket-fr.pages.dev` (`rigmarket` est déjà pris par quelqu'un d'autre). Branche de production : `master`. Commande : `npm run build`. Dossier : `out`.
-3. Quand le nouveau site répond, un seul commit fait la bascule : la nouvelle adresse dans `lib/site.ts`, et dans `vercel.json` la redirection de l'ancien site :
+3. Le reste est automatique. Le robot repère le site construit par Cloudflare, vérifie qu'il répond avec des prix récents, change l'adresse dans `lib/site.ts`, fait rediriger l'ancien site avec `vercel.json`, puis ouvre un ticket pour prévenir. Garde le projet Vercel : il ne sert plus qu'à rediriger.
 
-   ```json
-   "redirects": [{ "source": "/(.*)", "destination": "https://NOUVELLE-ADRESSE/$1", "permanent": true }]
-   ```
-
-   Un test refuse l'un sans l'autre. Garde le projet Vercel : il ne sert plus qu'à rediriger.
+Pour un nom de domaine acheté plus tard : relie-le dans le projet Cloudflare, puis lance **Actions**, **Passage à Cloudflare**, **Run workflow** avec la nouvelle adresse.
 
 ## Gagner de l'argent
 
@@ -74,6 +72,7 @@ npm run prix              # relève les prix du jour
 2. `public/donnees/marche.json` contient l'évolution du marché du neuf : l'[indice LaBonneConfig](https://labonneconfig.fr/indice-prix-gpu-cpu) (CC BY 4.0, citation obligatoire) et le [baromètre RamRadar](https://www.ramradar.fr/barometre-prix-ram) (citation de la source demandée).
 3. `lib/prix.ts` ramène chaque cote à aujourd'hui avec cet indice, prend la médiane et en déduit une fourchette et une fiabilité. Sans cote, une pièce encore en rayon est estimée d'après son prix neuf.
 4. Sans cote ni prix neuf, `lib/modele.ts` calcule le prix d'une carte graphique ou d'un processeur à partir des modèles comparables : régression sur la vitesse, la marque et la mémoire, corrigée par l'écart constaté sur les voisins. Hors de la zone couverte par des modèles cotés, la pièce n'est pas chiffrée.
+5. Personne ne publie de cote pour les alimentations, les boîtiers et les anciennes cartes mères. `lib/reperes.ts` donne un ordre de grandeur, choisi par le site et toujours affiché avec une fiabilité faible. Une vraie cote le remplace dès qu'elle existe. Les prix neufs qu'il contient sont à relire une fois par an.
 
 Les vitesses de `lib/performances.json` viennent de [Blender Open Data](https://opendata.blender.org/) (CC0). Elles changent peu : `npm run performances` une fois par an suffit, ou à la sortie d'une nouvelle génération. Elles servent au prix, pas à classer les cartes en jeu.
 
@@ -92,6 +91,14 @@ Les vitesses de `lib/performances.json` viennent de [Blender Open Data](https://
 `lib/lecture.ts` retrouve les pièces dans un texte libre : annonce, copie d'« Informations système » de Windows ou fichier DxDiag. La carte graphique peut aussi être lue par le navigateur, sauf dans Firefox, qui masque le modèle. Tout se passe chez le visiteur. Ce qui est déduit est signalé à l'écran.
 
 Une annonce mal lue ? Ajoute son texte, sans nom ni adresse, à la liste de `tests/lecture.test.ts`, puis corrige jusqu'à ce que le test passe.
+
+## Sécurité
+
+`npm run build` écrit dans chaque page une règle CSP limitée à ses propres scripts (`lib/securite.ts`). Un script venu d'ailleurs, un outil de mesure par exemple, sera donc bloqué tant qu'il n'y est pas ajouté. Les en-têtes sont écrits deux fois, dans `public/_headers` pour Cloudflare et `vercel.json` pour Vercel : un test vérifie qu'ils sont identiques. Le reste est dans [SECURITY.md](SECURITY.md).
+
+## Couleurs
+
+Le mode sombre suit le réglage de l'appareil. `app/globals.css` y inverse les valeurs des couleurs : une page n'a rien à prévoir, sauf d'utiliser `bg-carte` au lieu de `bg-white`, et `bg-accent` sous du texte blanc.
 
 ## Compatibilité
 
