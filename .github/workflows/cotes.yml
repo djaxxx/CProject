@@ -32,6 +32,9 @@ jobs:
       BILAN: ${{ github.workspace }}/../bilan.md
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le droit d'écrire n'est donné qu'à l'étape qui publie.
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -56,6 +59,8 @@ jobs:
 
       - name: Publier
         if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add lib/cotes.json
           if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
@@ -63,7 +68,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "data: cotes d'occasion du $(date -u +%F)"
           git pull --rebase
-          git push
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME"
 
       - name: Répondre dans le ticket
         if: always() && github.event_name == 'issues'

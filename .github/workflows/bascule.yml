@@ -1,0 +1,87 @@
+name: Passage à Cloudflare
+on:
+  # Cloudflare signale chaque site construit sur le commit concerné.
+  check_run:
+    types: [completed]
+  # Rattrapage : GitHub ne transmet pas toujours ce signal.
+  schedule:
+    - cron: '7 */3 * * *'
+  # À la main, pour un nom de domaine acheté plus tard.
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: Nouvelle adresse, par exemple rigmarket-fr.pages.dev
+        required: true
+permissions:
+  contents: write
+  issues: write
+  checks: read
+concurrency:
+  group: bascule
+
+jobs:
+  bascule:
+    # Seule l'application Cloudflare installée par le propriétaire peut déclencher la bascule automatique.
+    if: >-
+      github.event_name != 'check_run'
+      || (startsWith(github.event.check_run.app.slug, 'cloudflare')
+      && github.event.check_run.conclusion == 'success'
+      && github.event.check_run.check_suite.head_branch == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Chercher un site Cloudflare
+        id: signal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADRESSE: ${{ inputs.adresse }}
+        run: |
+          # Une fois Vercel quitté, il n'y a plus rien à surveiller.
+          if [ -z "$ADRESSE" ] && ! grep -q "vercel.app'" lib/site.ts; then echo 'Bascule déjà faite.'; exit 0; fi
+          if [ -z "$ADRESSE" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse HEAD)/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select((.app.slug | startswith("cloudflare")) and .conclusion == "success") | .output.summary // ""] | join(" ") | gsub("\\s+"; " ")' > compte-rendu.txt
+            if ! grep -q 'pages\.dev' compte-rendu.txt; then echo 'Pas encore de site Cloudflare.'; exit 0; fi
+          fi
+          echo 'continuer=oui' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.signal.outputs.continuer
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.signal.outputs.continuer
+
+      - name: Vérifier le nouveau site et changer l'adresse
+        id: bascule
+        if: steps.signal.outputs.continuer
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+        run: COMPTE_RENDU="$(cat compte-rendu.txt 2>/dev/null)" npx tsx scripts/basculer.ts
+
+      - if: steps.bascule.outputs.adresse
+        run: npm test
+      - if: steps.bascule.outputs.adresse
+        run: npm run build
+
+      - name: Publier
+        if: steps.bascule.outputs.adresse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADRESSE: ${{ steps.bascule.outputs.adresse }}
+        run: |
+          rm -f compte-rendu.txt
+          git add lib/site.ts vercel.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Nouvelle adresse : $ADRESSE"
+          git pull --rebase
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME"
+          printf '%s\n' "Le site est maintenant à l'adresse $ADRESSE, et l'ancienne y redirige d'ici quelques minutes." '' \
+            'Garde le projet Vercel : il ne sert plus qu’à rediriger. Pour toucher des commissions, la suite est dans le fichier README, rubrique « Gagner de l’argent ».' > corps.md
+          gh issue create --title 'RigMarket est passé à sa nouvelle adresse' --body-file corps.md

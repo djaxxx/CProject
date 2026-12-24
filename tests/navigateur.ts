@@ -13,8 +13,10 @@ const serveur = http.createServer((req, res) => {
   let f = path.join('out', path.normalize(decodeURIComponent(new URL(req.url!, 'http://x').pathname)))
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html')
   if (!fs.existsSync(f)) { res.writeHead(404).end(); return }
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream' }).end(fs.readFileSync(f))
+  res.writeHead(200, { ...ENTETES, 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream' }).end(fs.readFileSync(f))
 })
+/** En-têtes de sécurité envoyés sur toutes les pages en ligne. */
+const ENTETES = Object.fromEntries(fs.readFileSync('public/_headers', 'utf8').split('\n\n')[0].split('\n').slice(1).map((l) => l.trim().split(/: (.*)/).slice(0, 2)))
 
 let navigateur: Browser, base: string
 before(async () => {
@@ -196,3 +198,28 @@ for (const [cas, rendu, attendu] of [
     await page.close()
   })
 }
+
+test('un script injecté dans la page ne s\'exécute pas et rien ne part ailleurs', async () => {
+  const { page } = await ouvrir(1280)
+  await page.goto(base)
+  const constat = await page.evaluate(async () => {
+    const script = document.createElement('script')
+    script.textContent = 'window.pirate = true'
+    document.head.append(script)
+    const image = document.createElement('div')
+    image.innerHTML = '<img src="x" onerror="window.pirate = true">'
+    document.body.append(image)
+    const envoi = await fetch('https://exemple.invalid/', { mode: 'no-cors' }).then(() => 'parti', (e) => String(e))
+    return { pirate: 'pirate' in window, envoi }
+  })
+  assert.equal(constat.pirate, false)
+  assert.notEqual(constat.envoi, 'parti')
+  const bloques: string[] = await page.evaluate(() => new Promise((r) => {
+    const l: string[] = []
+    document.addEventListener('securitypolicyviolation', (e) => { l.push(e.effectiveDirective); if (l.length === 2) r(l) })
+    const s = document.createElement('script'); s.textContent = '1'; document.head.append(s)
+    fetch('https://exemple.invalid/').catch(() => {})
+  }))
+  assert.deepEqual(bloques.sort(), ['connect-src', 'script-src-elem'])
+  await page.close()
+})
