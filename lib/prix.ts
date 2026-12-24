@@ -2,6 +2,7 @@ import marcheJson from '../public/donnees/marche.json'
 import { mediane, moisEntre } from './calcul'
 import cotesJson from './cotes.json'
 import { PERFORMANCES, predire, type Ancre } from './modele'
+import { alimNeuve, NEUFS, PART_OCCASION, VOISINS_CM } from './reperes'
 import type { Marche, ParMois } from './types'
 
 /**
@@ -34,6 +35,8 @@ export type Valeur = {
   confirmee?: boolean
   /** Modèles comparables dont le prix a servi au calcul, faute de cote. */
   voisins?: string[]
+  /** Part d'un prix neuf courant, pour une pièce que personne ne cote. */
+  repere?: boolean
 }
 
 type Famille = 'gpu' | 'cpu' | 'DDR4' | 'DDR5'
@@ -158,8 +161,7 @@ export function valeur(type: TypeCote, nom: string, marche = MARCHE, cotes = COT
   return { centre, bas: centre * (1 - largeur), haut: Math.min(centre * (1 + largeur), plafond), fiabilite, cotes: [], neuf: neuf && { prix: neuf.prix, mois: neuf.mois }, voisins: p.voisins }
 }
 
-const inferieure = (type: 'ram' | 'ssd' | 'alim', valeurs: number[], cible: number) =>
-  valeurs.filter((v) => v <= cible).sort((a, b) => b - a)[0] ?? (type === 'alim' ? undefined : Math.min(...valeurs))
+const inferieure = (valeurs: number[], cible: number) => valeurs.filter((v) => v <= cible).sort((a, b) => b - a)[0]
 
 /** Mémoire et SSD : au gigaoctet près, d'après la capacité cotée la plus proche en dessous. */
 function auGo(piece: 'ram' | 'ssd', type: string, go: number, marche: Marche, cotes: Cote[]): Valeur | null {
@@ -167,7 +169,7 @@ function auGo(piece: 'ram' | 'ssd', type: string, go: number, marche: Marche, co
   if (directe) return directe
   const cotees = cotes.filter((c) => c.type === piece && c.nom.startsWith(`${type} `)).map((c) => Number(c.nom.split(' ')[1]))
   if (!cotees.length) return null
-  const base = inferieure(piece, cotees, go)!
+  const base = inferieure(cotees, go) ?? Math.min(...cotees)
   const v = valeur(piece, `${type} ${base} Go`, marche, cotes)!
   const k = go / base
   const fiabilite = v.fiabilite === 'bonne' ? 'moyenne' : v.fiabilite
@@ -176,22 +178,37 @@ function auGo(piece: 'ram' | 'ssd', type: string, go: number, marche: Marche, co
 export const valeurRam = (type: string, go: number, marche = MARCHE, cotes = COTES) => auGo('ram', type, go, marche, cotes)
 export const valeurSsd = (type: string, go: number, marche = MARCHE, cotes = COTES) => auGo('ssd', type, go, marche, cotes)
 
-/** Alimentation : la puissance cotée la plus proche en dessous. Rien sous la plus petite cotée. */
-export function valeurAlim(watts: number, cotes = COTES): Valeur | null {
-  const base = inferieure('alim', cotes.filter((c) => c.type === 'alim').map((c) => Number(c.nom)), watts)
-  if (!base) return null
+/** Une part du prix neuf courant, faute de toute cote d'occasion. */
+function partDuNeuf(neuf: number, quoi: string): Valeur {
+  const [bas, centre, haut] = PART_OCCASION.map((p) => p * neuf)
+  return {
+    bas, centre, haut, fiabilite: 'faible', cotes: [], repere: true,
+    deduit: `Personne ne publie de cote pour cette pièce. Le site retient la moitié du prix neuf courant : ${Math.round(neuf)} € pour ${quoi}, relevé chez ${NEUFS.nom}.`,
+  }
+}
+
+/** Alimentation : la puissance cotée la plus proche en dessous, sinon une part du neuf. */
+export function valeurAlim(watts: number, cotes = COTES): Valeur {
+  const base = inferieure(cotes.filter((c) => c.type === 'alim').map((c) => Number(c.nom)), watts)
+  if (!base) return partDuNeuf(alimNeuve(watts), `une alimentation de ${watts} W`)
   return { ...valeur('alim', String(base), MARCHE, cotes)!, deduit: `Prix courant d'une alimentation de ${base} W, toutes marques confondues.` }
 }
+
+/** Le même repère pour tous les boîtiers : leur prix d'occasion dépend surtout de l'état. */
+export const valeurBoitier = (): Valeur => partDuNeuf(NEUFS.boitier, 'un boîtier moyenne tour, toutes marques confondues')
 
 export function valeurCm(chipset: string | null): Valeur | null {
   const v = chipset ? valeur('cm', chipset) : null
   if (v) return { ...v, deduit: `Prix courant d'une carte mère ${chipset}, tous modèles confondus.` }
-  const suivant = GENERATION_SUIVANTE[chipset ?? '']
-  const s = suivant && valeur('cm', suivant)
-  return s ? { ...s, centre: s.centre * 0.8, bas: s.centre * 0.55, haut: s.centre, fiabilite: 'faible', deduit: `Pas de cote pour ce chipset. Estimé 20 % sous la ${suivant}, sa remplaçante.` } : null
+  const [voisin, part] = VOISINS_CM[chipset ?? ''] ?? []
+  const s = voisin && valeur('cm', voisin)
+  if (!s) return null
+  const ecart = Math.round((part! - 1) * 100)
+  return {
+    ...s, centre: s.centre * part!, bas: s.centre * part! * 0.7, haut: s.centre * part! * 1.3, fiabilite: 'faible',
+    deduit: `Pas de cote pour ce chipset. Le site l'estime ${ecart ? `${Math.abs(ecart)} % ${ecart < 0 ? 'sous' : 'au-dessus de'}` : 'au même prix que'} la ${voisin}.`,
+  }
 }
-/** Même gamme, génération d'après. */
-const GENERATION_SUIVANTE: Record<string, string> = { B450: 'B550', B660: 'B760', Z690: 'Z790', A320: 'A520' }
 
 /** Tous les modèles qui ont un prix, pour les propositions et les pages de cotes. */
 export function modelesCotes(type: 'gpu' | 'cpu', marche = MARCHE, cotes = COTES): string[] {

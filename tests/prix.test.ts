@@ -1,17 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { COTES, evolution, modelesCotes, SOURCES, valeur, valeurAlim, valeurCm, valeurRam, valeurSsd, type Cote, type TypeCote } from '../lib/prix'
+import { COTES, evolution, modelesCotes, SOURCES, valeur, valeurAlim, valeurBoitier, valeurCm, valeurRam, valeurSsd, type Cote, type TypeCote } from '../lib/prix'
+import { VOISINS_CM } from '../lib/reperes'
 import type { Marche } from '../lib/types'
 
 // Le marché et les cotes sont figés au 22 décembre 2026 : ces tests jugent la méthode, pas les prix du jour.
 const FIGE: Marche = JSON.parse(fs.readFileSync('tests/donnees/marche.json', 'utf8'))
 const COTES_FIGEES: Cote[] = JSON.parse(fs.readFileSync('tests/donnees/cotes.json', 'utf8'))
 const noms = (f: string) => new Set((JSON.parse(fs.readFileSync(`public/donnees/${f}.json`, 'utf8')) as { nom: string }[]).map((x) => x.nom))
+const chipsets = new Set((JSON.parse(fs.readFileSync('public/donnees/cm.json', 'utf8')) as { chipset: string }[]).map((x) => x.chipset))
 const catalogue = { gpu: noms('gpu'), cpu: noms('cpu') }
 
 test('chaque cote est complète, datée et présente au catalogue', () => {
-  const chipsets = new Set((JSON.parse(fs.readFileSync('public/donnees/cm.json', 'utf8')) as { chipset: string }[]).map((x) => x.chipset))
   for (const c of COTES) {
     assert.ok(SOURCES[c.source], c.nom)
     assert.match(c.mois, /^20\d\d-(0[1-9]|1[0-2])$/)
@@ -86,13 +87,27 @@ test('rien n\'est inventé sans source', () => {
   assert.equal(valeur('gpu', 'GeForce GTX 750', FIGE, COTES_FIGEES), null)
   assert.equal(valeurRam('DDR3', 16, FIGE, COTES_FIGEES), null)
   assert.equal(valeurSsd('SCSI', 1000), null)
-  assert.equal(valeurAlim(650, COTES_FIGEES), null)
-  const alims: Cote[] = [{ type: 'alim', nom: '650', prix: 40, mois: '2026-12', source: 'rigmarket' }]
-  assert.equal(valeurAlim(550, alims), null)
   assert.equal(valeurCm('Z999'), null)
   assert.equal(valeurCm(null), null)
-  assert.equal(valeurAlim(700, alims)!.centre, 40)
-  assert.match(valeurCm('B450')!.deduit!, /B550/)
+})
+
+test('alimentations, boîtiers et chipsets sans cote : un repère large, annoncé comme tel', () => {
+  for (const v of [valeurAlim(650, COTES_FIGEES), valeurBoitier(), valeurCm('B450')!, valeurCm('Z390')!]) {
+    assert.equal(v.fiabilite, 'faible')
+    assert.ok(v.haut / v.bas >= 1.5)
+    assert.ok(v.deduit)
+  }
+  const watts = [400, 550, 600, 750, 1000, 1600].map((w) => valeurAlim(w, COTES_FIGEES).centre)
+  assert.deepEqual(watts, [...watts].sort((a, b) => a - b))
+  assert.match(valeurCm('B450')!.deduit!, /20 % sous la B550/)
+  for (const [chipset, [voisin]] of Object.entries(VOISINS_CM)) {
+    assert.ok(chipsets.has(chipset), chipset)
+    assert.ok(valeurCm(voisin)!.cotes.length)
+  }
+  // Une vraie cote remplace le repère.
+  const alims: Cote[] = [{ type: 'alim', nom: '650', prix: 40, mois: '2026-12', source: 'rigmarket' }]
+  assert.equal(valeurAlim(700, alims).centre, 40)
+  assert.ok(valeurAlim(550, alims).repere)
 })
 
 test("SSD : cotes directes, capacités intermédiaires, fourchette qui s'élargit avec le temps", () => {

@@ -37,6 +37,26 @@ ANNONCES.push(
   ['Config : écran 27 pouces 165hz. ryzen 5 7600x / rx 7700 xt / 32 go ddr5 / 1 to / b650m gaming wifi', 'RX 7700 XT ; Ryzen 5 7600X ; B650 ; DDR5 32 ; NVMe 1000 ; - ; -'],
   ['Écran 24 pouces 144 Hz et clavier RGB, 80 €', '- ; - ; - ; - ; - ; - ; 80 €'],
 )
+// Listes de pièces tirées de vraies annonces et de vrais forums, réduites aux composants.
+ANNONCES.push(
+  ['CPU Ryzen 5600, ventirad AMD Wraith Prism\nCorsair Vengeance 2*8Go 3600MHz CL18\nCM Asus X470-PRO\nRTX 2070 Super Dual OC EVO\nAlimentation Corsair CX500\nBoîtier Fractal Design R5\nSSD 120go', 'RTX 2070 SUPER ; Ryzen 5 5600 ; X470 ; DDR4 16 ; NVMe 120 ; 500 W ; -'],
+  ['Processeur : RYZEN 7 3700x\nAlimentation : Corsair RM550 Modulaire\nRam : Corsair Vengeance LPX 32Go (4x8Go) DDR4 3200MHz C16\nDisque dur : SSD 250go\nCarte mère : ASUS TUF B450 GAMING PLUS\nBoitier : silent base 800\nCarte graphique : Rtx 2070 EVGA', 'RTX 2070 ; Ryzen 7 3700X ; B450 ; DDR4 32 ; NVMe 250 ; 550 W ; -'],
+  ['Samsung 980 PRO MZ-V8P500BW | Disque SSD Interne NVMe M.2, PCIe 4.0, 500 Go\nWD Blue SN550 1TB M.2 PCIe NVME SSD\nRyzen 5 5600x\nCrucial Ballistix 3600 MHz, DDR4, DRAM, Mémoire Kit pour PC de Gamer, 16Go (8Go x2), CL16, Blanc\nCorsair RM750, RM Series Alimentation PC (Entièrement Modulaire ATX, 80 Plus Gold, 750 Watt)', '- ; Ryzen 5 5600X ; - ; DDR4 16 ; NVMe 1500 ; 750 W ; -'],
+  ['Carte graphique : Gigabyte Radeon RX 6700 XT GAMING OC 12G (439€)\nProcesseur : Intel Core i5 13400F (180€)\nCarte mère : Asus ROG STRIX B760-G GAMING WI-FI D4 (200€)\nBoîtier : NZXT H7 Flow (120€)\nAlimentation : Textorm TX500+ - 500W (40€)\nRAM : Corsair Vengeance LPX 16 Go DDR4-3200 (45€)\nStockage : SSD NVMe Crucial 1 To (100€)', 'RX 6700 XT ; i5-13400F ; B760 ; DDR4 16 ; NVMe 1000 ; 500 W ; -'],
+  ['CG : Nvidia GeForce RTX 3080 Ti 12 Go Zotac AMP Extreme Holo (01/22 sous garantie)\nCPU : i7-4790K Intel Core\nRAM : 32 Go Corsair 4 x 8 Go (10/20)\nAlim modulaire : 850 W 80+ Gold Thermaltake Toughpower\nSSD : 500 Go NVMe Crucial P2 + 256 Go Samsung 850 Pro\nCM : Asus Z97-A\nPrix 1 500 €', 'RTX 3080 Ti ; i7-4790K ; Z97 ; DDR3 32 ; NVMe 750 ; 850 W ; 1500 €'],
+  ['• Processeur : AMD Ryzen 7 7700, 8x 3800 MHz\n• Refroidisseur de processeur : MSI MAG CORELIQUID A13 240 Watercooling AIO\n• Carte graphique : Palit GeForce RTX 4070 SUPER • Carte mère : Gigabyte A620M H\n• Mémoire vive : 32 Go DDR5-RAM, Dual Channel (2x 16 Go) Kingston Fury\n• Disque dur : 2000 Go M.2 PCle 4.0 SSD Kingston KC3000 lecture/ écriture: max. 7000 Mo/s', 'RTX 4070 SUPER ; Ryzen 7 7700 ; A620 ; DDR5 32 ; NVMe 2000 ; - ; -'],
+  ['Processeur - INTEL - Core i5-12600K - 10 cœurs 3.7 Ghz\nCORSAIR Bloc d\'alimentation RM Series RM850 - 850W\nCG GIGABYTE RTX 3080 12GO\nCarte mère Asus PRIME Z690-P WIFI D4\nSSD Samsung 970 EVO Plus 2TO\nDisque dur Toshiba N300 4 To\nRAM Corsair Vengeance RGB PRO 32Go (2x16)\n1250 euros', 'RTX 3080 12 Go ; i5-12600K ; Z690 ; DDR4 32 ; NVMe 2000 ; 850 W ; 1250 €'],
+  ['PC GAMER RTX 5080 ROG ASTRAL OC / R9 9950 3D Garantie\n4 000 €', 'RTX 5080 ; Ryzen 9 9950X3D ; - ; - ; - ; - ; 4000 €'],
+  ['Rtx 3060 12gb | intel i12 12400f 4.4hz 750 €', 'RTX 3060 12 Go ; i5-12400F ; - ; - ; - ; - ; 750 €'],
+)
+
+test('annonces floues ou contradictoires : le visiteur est prévenu', () => {
+  const doutes = (t: string) => lire(t, cat).doutes.join(' ')
+  assert.match(doutes('PC Gamer AMD Ryzen 5 5600 - RX 6700\nProcesseur : AMD Ryzen 5 5500\nCarte graphique : RX 6700'), /cite aussi AMD Ryzen 5 5500/)
+  assert.match(doutes('PC Gamer RX 9070 XT 16 Go – Ryzen 7 – 32 Go RAM'), /par sa gamme, « Ryzen 7 »/)
+  assert.doesNotMatch(doutes('RTX 3070 et Ryzen 5 5600X. La RTX 3070 fait 8 Go, le Ryzen 5 5600X a 6 cœurs.'), /cite aussi|par sa gamme/)
+})
+
 test('annonces : pièces et prix retrouvés', () => {
   for (const [texte, attendu] of ANNONCES) assert.equal(resume(lire(texte, cat).pc), attendu, texte.slice(0, 70))
 })

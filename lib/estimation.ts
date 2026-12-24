@@ -1,6 +1,6 @@
 import { mediane } from './calcul'
 import { verifier, type Constat } from './compatibilite'
-import { evolution, famille, modelesCotes, moisConnus, valeur, valeurAlim, valeurCm, valeurRam, valeurSsd, type Valeur } from './prix'
+import { evolution, famille, modelesCotes, moisConnus, valeur, valeurAlim, valeurBoitier, valeurCm, valeurRam, valeurSsd, type Valeur } from './prix'
 import { PIECES, type Catalogue, type Pc, type Piece, type Releves } from './types'
 
 export type Fourchette = {
@@ -37,7 +37,7 @@ function estimerPiece(pc: Pc, piece: Piece): Valeur | null {
     case 'ssd': return valeurSsd(pc.ssdType!, pc.ssdGo!)
     case 'alim': return valeurAlim(pc.alim!)
     case 'cm': return valeurCm(pc.cm!.chipset)
-    case 'boitier': return null
+    case 'boitier': return valeurBoitier()
   }
 }
 

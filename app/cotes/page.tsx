@@ -4,21 +4,23 @@ import { jour, plage } from '@/components/commun'
 import { ListePrix } from '@/components/liste-prix'
 import { enFourchette } from '@/lib/estimation'
 import { GUIDES, RANGS } from '@/lib/guides'
-import { COTES, MARCHE, valeurCm, valeurRam, valeurSsd, type Valeur } from '@/lib/prix'
+import { COTES, MARCHE, valeurAlim, valeurBoitier, valeurCm, valeurRam, valeurSsd, type Valeur } from '@/lib/prix'
+import { NEUFS, VOISINS_CM } from '@/lib/reperes'
 
 export const metadata: Metadata = {
   title: "Prix des composants PC d'occasion | RigMarket",
-  description: "Prix de revente des cartes graphiques, processeurs, mémoire, SSD et cartes mères d'occasion, mis à jour chaque jour avec leurs sources.",
+  description: "Prix de revente des cartes graphiques, processeurs, mémoire, SSD, cartes mères et alimentations d'occasion, mis à jour chaque jour avec leurs sources.",
   alternates: { canonical: '/cotes/' },
 }
 
-const CHIPSETS = [...COTES.filter((c) => c.type === 'cm').map((c) => c.nom), 'B450', 'B660', 'Z690']
+const CHIPSETS = [...new Set([...COTES.filter((c) => c.type === 'cm').map((c) => c.nom), ...Object.keys(VOISINS_CM)])]
 
 export default function Cotes() {
   const listes: { titre: string; note?: React.ReactNode; lignes: [string, Valeur | null][] }[] = [
     { titre: 'Mémoire', note: <Link className="lien" href="/cotes/ram/">Évolution et conseils</Link>, lignes: ['DDR4', 'DDR5'].flatMap((t) => [16, 32].map((go): [string, Valeur | null] => [`${t} ${go} Go`, valeurRam(t, go)])) },
     { titre: 'SSD', lignes: ['NVMe', 'SATA'].flatMap((t) => [500, 1000, 2000].map((go): [string, Valeur | null] => [`${t} ${go >= 1000 ? `${go / 1000} To` : `${go} Go`}`, valeurSsd(t, go)])) },
-    { titre: 'Cartes mères', note: 'Prix courant, tous modèles confondus.', lignes: [...new Set(CHIPSETS)].map((c) => [c, valeurCm(c)]) },
+    { titre: 'Cartes mères', note: 'Prix courant par chipset, tous modèles confondus. Les chipsets sans cote sont estimés d\'après un voisin.', lignes: CHIPSETS.map((c): [string, Valeur | null] => [c, valeurCm(c)]).sort((a, b) => b[1]!.centre - a[1]!.centre) },
+    { titre: 'Alimentations et boîtiers', note: 'Personne ne publie de cote pour ces pièces : le site retient environ la moitié du prix neuf.', lignes: [...NEUFS.alim.map(([w]): [string, Valeur | null] => [`Alimentation ${w} W`, valeurAlim(w)]), ['Boîtier moyenne tour', valeurBoitier()]] },
   ]
   return (
     <div className="max-w-3xl">

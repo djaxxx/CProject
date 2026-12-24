@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import { jour } from '@/components/commun'
+import { jour, mois } from '@/components/commun'
 import { REMUNERE } from '@/lib/marchands'
 import { COTES, MARCHE, REMISE_ANNONCE, SENSIBILITE, SOURCES, SOURCES_MARCHE } from '@/lib/prix'
+import { NEUFS } from '@/lib/reperes'
 import { editeur, hebergeur, SITE } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Méthode, sources et mentions | RigMarket' }
@@ -15,7 +16,8 @@ export default function Mentions() {
         <h2>Comment le prix est estimé</h2>
         <p>Chaque prix part de cotes d&apos;occasion publiées et datées, citées sous la pièce. Elles sont ensuite actualisées chaque jour avec l&apos;évolution du marché du neuf : quand les cartes graphiques neuves prennent 10 %, l&apos;occasion en prend environ {Math.round(SENSIBILITE.gpu * 10)}. Les prix demandés dans les annonces de cartes graphiques sont réduits de {Math.round((1 - REMISE_ANNONCE.gpu!) * 100)} % pour approcher le prix de vente. À défaut de cote, une pièce encore en rayon est estimée d&apos;après son prix neuf.</p>
         <p>Pour les autres cartes graphiques et processeurs, le prix est calculé à partir des modèles comparables qui ont une cote, selon leur vitesse mesurée par Blender Open Data, leur marque et leur mémoire. Vérifié sur des modèles cotés dont on cache la cote, ce calcul s&apos;écarte une fois sur deux de moins de 10 % du prix connu pour les cartes graphiques et de moins de 15 % pour les processeurs. L&apos;écart atteint parfois 35 %.</p>
-        <p>La fiabilité est bonne quand une cote récente est confirmée par une autre source ou par le calcul fait sans elle. Elle est faible quand les prix se contredisent, quand le calcul manque de modèles proches, ou quand le prix vaut pour une catégorie entière, comme les cartes mères d&apos;un même chipset. Une pièce sans source n&apos;est pas chiffrée.</p>
+        <p>La fiabilité est bonne quand une cote récente est confirmée par une autre source ou par le calcul fait sans elle. Elle est faible quand les prix se contredisent, quand le calcul manque de modèles proches, ou quand le prix vaut pour une catégorie entière, comme les cartes mères d&apos;un même chipset.</p>
+        <p>Personne ne publie de cote pour les alimentations et les boîtiers : le site retient la moitié du prix neuf courant, relevé chez <a className="lien" href={NEUFS.url}>{NEUFS.nom}</a> en {mois(NEUFS.mois)}. Les cartes mères sans cote suivent celle d&apos;un chipset voisin, avec un écart fixé par le site. Ces deux règles donnent un repère, pas une mesure : la fourchette est large et la fiabilité toujours faible.</p>
         <p>Si tu saisis des prix d&apos;annonces, leur médiane remplace l&apos;estimation. Un prix demandé est jugé normal dans la fourchette, un peu cher jusqu&apos;à 15 % au-dessus, trop cher au-delà. Il s&apos;agit d&apos;ordres de grandeur, pas d&apos;une cote officielle.</p>
       </section>
       <section>

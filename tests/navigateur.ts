@@ -59,7 +59,7 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
     await compat.getByText(/BIOS doit être récent/).waitFor()
     assert.equal(await compat.getByText('Incompatible').count(), 0)
     await choisir(page, 'Boîtier', 'meshify c')
-    await valeur.getByText(/pièces? sans prix/).first().waitFor()
+    await valeur.getByRole('listitem').filter({ hasText: 'Meshify C' }).getByText('Fiabilité faible').waitFor()
 
     const ram = valeur.getByRole('listitem').filter({ hasText: 'DDR4 32 Go' })
     await ram.getByText('Voir les sources ou affiner').click()

@@ -72,7 +72,9 @@ export function ajouter(corps: string, fichier: Fichier, catalogue: Catalogue, m
     const piece = identifier(m[1], catalogue)
     if ('erreur' in piece) { refuser(piece.erreur); continue }
     const actuel = repere(piece.type, piece.nom, nature)
-    if (actuel && (prix < actuel / 2 || prix > actuel * 2)) { refuser(`trop loin de l'estimation actuelle, environ ${Math.round(actuel)} €. Vérifie le modèle et le prix`); continue }
+    // Alimentations et cartes mères partent souvent d'un simple repère : il ne doit pas écarter un vrai relevé.
+    const marge = piece.type === 'alim' || piece.type === 'cm' ? 3 : 2
+    if (actuel && (prix < actuel / marge || prix > actuel * marge)) { refuser(`trop loin de l'estimation actuelle, environ ${Math.round(actuel)} €. Vérifie le modèle et le prix`); continue }
     const cle = `${piece.type}|${piece.nom}`
     const deja = lues.get(cle)
     if (deja) deja.prix.push(prix)

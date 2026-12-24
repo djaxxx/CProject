@@ -14,23 +14,25 @@ export type Lecture = {
   portable: boolean
 }
 
-/** `colle` : aucun espace avant ce morceau. Le séparateur « | » remplace ponctuation et sauts de ligne. */
-type Jeton = { t: string; colle: boolean; pris?: boolean }
+/** `colle` : aucun espace avant ce morceau. Le séparateur « | » remplace ponctuation et sauts de ligne (`ligne`). */
+type Jeton = { t: string; colle: boolean; ligne?: boolean; pris?: boolean }
 
 const UNITES: Record<string, number> = { go: 1, gb: 1, gio: 1, gib: 1, to: 1000, tb: 1000, tio: 1000, tib: 1000 }
-const LIMITE = 200_000
+const LIMITE = 20_000
 
 export function decouper(texte: string): Jeton[] {
   const propre = texte.slice(0, LIMITE).replace(/\((?:r|tm|c)\)|[®™©]/gi, ' ').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/(\d+)[.,](\d+)\s*(go|gb|gio|gib|to|tb|tio|tib)\b/g, (_, a, b, u) => `${Math.round(Number(`${a}.${b}`) * UNITES[u])} go`)
     .replace(/(\d{4,7})\s*(?:mb|mo)\s+ram/g, (_, n) => `${Math.round(Number(n) / 1024)} go ram`)
-    .replace(/[*×]/g, ' x ').replace(/\bicue\b/g, ' ').replace(/\bm\.?2\b/g, 'nvme')
+    // « 9950 3D », « 7800 X 3D » : l'écriture exacte est 9950X3D.
+    .replace(/\b(\d{4})\s*x?\s*3d\b/g, '$1x3d')
+    .replace(/[*×]/g, ' x ').replace(/\bicue\b/g, ' ').replace(/\bm\.?2\b/g, 'nvme').replace(/\bwi-fi\b/g, 'wifi')
     .replace(/€/g, ' eur ').replace(/ +[-–—] +/g, ' | ')
   const jetons: Jeton[] = []
   let fin = -1
   for (const m of propre.matchAll(/[a-z]+|\d+|[,;/|•·+\n]/g)) {
     const t = /[a-z\d]/.test(m[0]) ? m[0] : '|'
-    jetons.push({ t, colle: m.index === fin })
+    jetons.push({ t, colle: m.index === fin, ...(/[•\n]/.test(m[0]) && { ligne: true }) })
     fin = m.index + m[0].length
   }
   return jetons
@@ -66,6 +68,14 @@ function distance(jetons: Jeton[], debut: number, fin: number, motif: RegExp, po
     if (a.length === d && motif.test(a[0].t) && !a.some((j) => j.t === '|')) return { d, avant: true }
   }
   return null
+}
+
+/** Morceaux de la ligne où se trouve la position donnée. */
+function ligneDe(jetons: Jeton[], i: number): Jeton[] {
+  let [a, b] = [i, i]
+  while (a > 0 && !jetons[a - 1].ligne) a--
+  while (b < jetons.length && !jetons[b].ligne) b++
+  return jetons.slice(a, b)
 }
 
 // --- Carte graphique --------------------------------------------------------------------------
@@ -194,7 +204,7 @@ function lireCm(jetons: Jeton[], cartes: CarteMere[], cpu?: Cpu): CarteMere | un
     const forts = cle.filter((t) => !FAIBLES.has(t))
     if (!forts.length || !forts.every((t) => fenetre.has(t))) return []
     const sienne = MARQUES_CM[mots(x.nom)[0]]
-    if (marque && sienne && sienne !== marque) return []
+    if (marque && sienne !== marque) return []
     const presents = cle.filter((t) => fenetre.has(t)).length
     return [{ x, note: presents * 2 - (cle.length - presents) + forts.length }]
   }).sort((p, q) => q.note - p.note || p.x.nom.length - q.x.nom.length)
@@ -230,6 +240,8 @@ function lireBoitier(jetons: Jeton[], liste: Catalogue['boitier']) {
   const cles = [...parCle.values()].flatMap(({ x, marque, cle }) => [
     { x, cle: [...marque, ...cle] },
     ...(marque.length > 1 && marque[0] === 'fractal' ? [{ x, cle: ['fractal', ...cle] }] : []),
+    // « Fractal Design R5 », « Cooler Master NR200P » : la gamme est souvent omise.
+    ...(cle.length > 1 && /^(define|masterbox|mastercase)$/.test(cle[0]) ? [{ x, cle: [...marque, ...cle.slice(1)] }] : []),
     ...(cle.length > 1 ? [{ x, cle, seul: true }] : []),
   ])
   const annonce = (d: number, f: number) => Boolean(distance(jetons, d, f, /^(boitier|case|chassis|tour)$/, 6))
@@ -263,7 +275,12 @@ function lireCapacites(jetons: Jeton[], finGpu: number) {
     else if (/^barrettes?$/.test(jetons[i - 2]?.t ?? '') && n(i - 3)) { go *= n(i - 3); debut = i - 3 }
     else if (jetons[fin]?.t === 'x' && n(fin + 1) && !UNITES[jetons[fin + 2]?.t ?? '']) { go *= n(fin + 1); fin += 2 }
 
-    const [r, s, h, v] = [MOT_RAM, MOT_SSD, MOT_HDD, /^(vram|gddr)$/].map((m) => distance(jetons, debut, fin, m))
+    const [r, sProche, hProche, v] = [MOT_RAM, MOT_SSD, MOT_HDD, /^(vram|gddr)$/].map((m) => distance(jetons, debut, fin, m))
+    let [s, h] = [sProche, hProche]
+    // « Disque dur : 2000 Go M.2 SSD » ou « SSD NVMe, PCIe 4.0, 500 Go » : une seule capacité sur la ligne, et c'est un SSD.
+    const ligne = ligneDe(jetons, i)
+    const seule = ligne.filter((j, k) => UNITES[ligne[k + 1]?.t ?? ''] && Number(j.t) * UNITES[ligne[k + 1].t] >= 120).length === 1
+    if (go >= 120 && seule && ligne.some((j) => MOT_SSD.test(j.t)) && !ligne.some((j) => /^(hdd|mecanique|barracuda|tr)$/.test(j.t))) { s ??= { d: 3, avant: true }; h = null }
     if (v && (!r || v.d < r.d)) continue
     // Capacité accolée à la carte graphique : sa mémoire vidéo.
     if (i === finGpu && go <= 32 && !(r && !r.avant && r.d <= 2)) continue
@@ -303,10 +320,24 @@ function lireAlim(jetons: Jeton[]): number | undefined {
 export function lirePrixDemande(texte: string): number | undefined {
   for (const m of texte.slice(0, LIMITE).matchAll(/(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{2,5})(?:,\d{1,2})?\s*(?:€|euros?\b|eur\b)/gi)) {
     const avant = texte.slice(Math.max(0, m.index - 40), m.index).split(/[\n.;,!?€]/).at(-1)!
+    // « (439€) » après une pièce est son prix d'achat, pas celui du PC.
+    if (texte[m.index - 1] === '(' && texte[m.index + m[0].length] === ')') continue
     const n = Number(m[1].replace(/\D/g, ''))
     if (n >= 30 && n <= 20_000 && !/achet|neuf|neuve|valeur|pay[ée]|factur|livraison|port\b|au lieu|garantie/i.test(avant)) return n
   }
   return undefined
+}
+
+/** Autre modèle nommé en entier dans le texte, quand il diffère de celui retenu. */
+function contradiction<T extends { nom: string }>(jetons: Jeton[], cles: Cle<T>[], retenu?: T): string | null {
+  if (!retenu) return null
+  const base = (nom: string) => nom.replace(/ \d+ Go$/, '')
+  let reste = jetons.slice(0, 4000).map((j) => ({ ...j }))
+  for (let t = reperer(reste, cles); t; t = reperer(reste, cles)) {
+    if (base(t.x.nom) !== base(retenu.nom)) return base(t.x.nom)
+    reste = reste.slice(t.fin)
+  }
+  return null
 }
 
 // --- Ensemble ---------------------------------------------------------------------------------
@@ -327,7 +358,13 @@ export function lire(texte: string, catalogue: Catalogue): Lecture {
     const c: Trouvaille<Cpu> = cpu
     pc.cpu = c.x
     if (c.approx) doutes.push(VARIANTE(c.x.nom))
+  } else {
+    const gamme = texte.match(/\b(ryzen\s?[3579]|(?:core\s?)?i[3579]|core ultra\s?[579])\b/i)?.[0]
+    if (gamme) doutes.push(`Le processeur n'est cité que par sa gamme, « ${gamme} ». Demande le modèle exact au vendeur.`)
   }
+  // Un titre et une description qui se contredisent : à éclaircir avant de payer.
+  const autres = [contradiction(jetons, cles.pleines, pc.cpu), contradiction(jetons, clesGpu(catalogue.gpu).pleines.map(({ x, cle }) => ({ x: x.variantes[0], cle })), pc.gpu)]
+  for (const x of autres) if (x) doutes.push(`L'annonce cite aussi ${x}. Demande au vendeur quel modèle est monté.`)
 
   pc.boitier = lireBoitier(jetons, catalogue.boitier)
   pc.cm = lireCm(jetons, catalogue.cm, pc.cpu)
