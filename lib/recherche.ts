@@ -1,8 +1,15 @@
 const simplifier = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ').trim()
 
 export type Entree<T> = { x: T; cle: string; compact: string; mots: string[] }
-export const indexer = <T extends { nom: string }>(liste: T[]): Entree<T>[] =>
-  liste.map((x) => { const cle = simplifier(x.nom); return { x, cle, compact: cle.replace(/ /g, ''), mots: cle.split(' ') } })
+const indexConnus = new WeakMap<object, Entree<unknown>[]>()
+/** L'index d'une même liste n'est calculé qu'une fois. */
+export function indexer<T extends { nom: string }>(liste: T[]): Entree<T>[] {
+  const connu = indexConnus.get(liste) as Entree<T>[] | undefined
+  if (connu) return connu
+  const index = liste.map((x) => { const cle = simplifier(x.nom); return { x, cle, compact: cle.replace(/ /g, ''), mots: cle.split(' ') } })
+  indexConnus.set(liste, index)
+  return index
+}
 
 /** Tous les mots doivent être présents. Les mots entiers passent d'abord, puis les débuts de mots, puis les noms courts. */
 export function chercher<T>(index: Entree<T>[], texte: string, limite = 8): T[] {

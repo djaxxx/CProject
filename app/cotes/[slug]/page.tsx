@@ -5,9 +5,11 @@ import { Courbe, euros, FIABILITE, jour, Origine, plage } from '@/components/com
 import { Ariane } from '@/components/liste-prix'
 import { Marchands, Publicite } from '@/components/marchands'
 import { prixDeVente } from '@/lib/annonce'
-import { enFourchette, historique } from '@/lib/estimation'
+import { capacite, enFourchette, historique } from '@/lib/estimation'
+import { exemplePc } from '@/lib/exemple'
 import { chipsetsPour, FICHES, type Fiche } from '@/lib/fiches'
 import { cpuPour, GUIDES, memePrix, RANGS, type Rang } from '@/lib/guides'
+import { versAdresse } from '@/lib/partage'
 import { MARCHE, valeur } from '@/lib/prix'
 import { SITE } from '@/lib/site'
 import type { CarteMere, Cpu, Gpu } from '@/lib/types'
@@ -50,7 +52,7 @@ export default async function PageFiche({ params }: Props) {
         <p className="mt-1 text-sm"><span className={FIABILITE[v.fiabilite].classe}>{FIABILITE[v.fiabilite].nom}</span>, relevé du {jour(MARCHE.composants.maj)}</p>
         <div className="mt-5"><Courbe titre="Évolution estimée" points={historique([{ piece: f.type, nom: f.nom, valeur: fourchette }])} /></div>
         <div className="mt-5 text-sm"><Origine valeur={v} /></div>
-        <p className="mt-5"><Link href={adresse} className="inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">Estimer un PC avec cette pièce</Link></p>
+        <p className="mt-5"><Link href={adresse} className="bouton">Estimer un PC avec cette pièce</Link></p>
       </section>
       <section className="carte" aria-labelledby="t-negocier">
         <h2 id="t-negocier" className="text-xl font-bold">Acheter ou vendre au bon prix</h2>
@@ -62,8 +64,26 @@ export default async function PageFiche({ params }: Props) {
         <h2 id="t-compat" className="text-xl font-bold">Compatibilité</h2>
         {f.type === 'gpu' ? <CompatGpu gpu={lire<Gpu>('gpu').find((x) => x.nom === f.nom)!} /> : <CompatCpu cpu={lire<Cpu>('cpu').find((x) => x.nom === f.nom)!} />}
       </section>
+      {f.type === 'gpu' && <Exemple nom={f.nom} />}
       <Voisins fiche={f} />
     </article>
+  )
+}
+
+/** Ce que vaut un PC entier autour de cette carte, avec un lien pour l'adapter. */
+function Exemple({ nom }: { nom: string }) {
+  const e = exemplePc(lire<Gpu>('gpu').find((x) => x.nom === nom)!, RANGS.find((r) => r.nom === nom)!.milieu, lire<Cpu>('cpu'), RANGS)
+  if (!e) return null
+  const { pc, total } = e
+  return (
+    <section className="carte" aria-labelledby="t-exemple">
+      <h2 id="t-exemple" className="text-xl font-bold">Prix d&apos;un PC complet avec cette carte</h2>
+      <p className="mt-2">Environ <strong className="tabular-nums">{plage(total)}</strong> pour un PC équilibré, par exemple :</p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-700">
+        {[pc.cpu!.nom, `Carte mère ${pc.cm!.nom}`, `${pc.ramGo} Go de mémoire ${pc.ramType}`, `SSD ${pc.ssdType} de ${capacite(pc.ssdGo!)}`, `Alimentation de ${pc.alim} W`].map((x) => <li key={x}>{x}</li>)}
+      </ul>
+      <p className="mt-4"><Link href={`/#${versAdresse(pc)}`} className="lien">Adapter ces pièces à ton PC</Link></p>
+    </section>
   )
 }
 

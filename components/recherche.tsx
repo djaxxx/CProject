@@ -10,8 +10,8 @@ export function Recherche<T extends { nom: string }>({ label, exemple, liste, va
   const id = useId()
   const [texte, setTexte] = useState<string | null>(null)
   const [actif, setActif] = useState(0)
-  const index = useMemo(() => indexer(liste), [liste])
-  const resultats = useMemo(() => chercher(index, texte ?? ''), [index, texte])
+  // L'index attend la première lettre tapée : le calculer au chargement ralentirait la page.
+  const resultats = useMemo(() => (texte?.trim() ? chercher(indexer(liste), texte) : []), [liste, texte])
 
   const ouvert = Boolean(texte?.trim())
   const choisir = (x: T) => { onChange(x); setTexte(null); setActif(0) }
@@ -40,13 +40,13 @@ export function Recherche<T extends { nom: string }>({ label, exemple, liste, va
       )}
       {ouvert && (
         <ul id={`${id}-liste`} role="listbox" aria-label={label}
-          className="absolute z-10 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-slate-300 bg-white py-1 shadow-lg">
+          className="absolute z-10 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-slate-300 bg-carte py-1 shadow-lg">
           {resultats.map((x, i) => (
             <li key={x.nom} id={`${id}-${i}`} role="option" aria-selected={i === actif}
               onMouseDown={(e) => { e.preventDefault(); choisir(x) }} onMouseEnter={() => setActif(i)}
               className={`cursor-pointer px-3 py-2.5 text-sm ${i === actif ? 'bg-indigo-50 text-indigo-900' : ''}`}>{x.nom}</li>
           ))}
-          {!resultats.length && <li className="px-3 py-2.5 text-sm text-slate-600">Aucune pièce trouvée. Essaie juste le modèle.</li>}
+          {!resultats.length && <li className="px-3 py-2.5 text-sm text-slate-600">{liste.length ? 'Aucune pièce trouvée. Essaie juste le modèle.' : 'Chargement du catalogue…'}</li>}
         </ul>
       )}
     </div>

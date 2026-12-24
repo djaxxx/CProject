@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { inventaire, lire, lireRendu, type Lecture } from '@/lib/lecture'
 import type { Catalogue, Pc } from '@/lib/types'
+import { allerA } from './barre'
 
 type Mode = 'annonce' | 'pc'
 const EXEMPLE_ANNONCE = 'PC gamer RTX 3070, Ryzen 5 5600X\n32 Go DDR4, SSD 1 To\n850 €'
@@ -74,7 +75,7 @@ export function Remplir({ catalogue, pc, onRemplir }: { catalogue: Catalogue; pc
       <div className="grid grid-cols-2 gap-3">
         {([['annonce', 'Coller une annonce'], ['pc', 'Détecter ce PC']] as const).map(([m, nom]) => (
           <button key={m} type="button" aria-expanded={mode === m} onClick={() => ouvrir(m)}
-            className={`min-h-11 rounded-lg border px-1 text-sm font-semibold ${mode === m ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-300 hover:bg-slate-50'}`}>{nom}</button>
+            className={`min-h-11 rounded-lg border px-1 text-sm font-semibold ${mode === m ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : m === 'annonce' && !mode && !Object.values(pc).some(Boolean) ? 'border-accent bg-accent text-white hover:bg-accent-fort' : 'border-slate-300 hover:bg-slate-100'}`}>{nom}</button>
         ))}
       </div>
       {mode && (
@@ -84,7 +85,7 @@ export function Remplir({ catalogue, pc, onRemplir }: { catalogue: Catalogue; pc
               <p className={compte.alerte ? 'text-amber-900' : 'font-semibold text-emerald-900'}>{compte.texte}</p>
               {compte.doutes.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-900">{compte.doutes.map((d) => <li key={d}>{d}</li>)}</ul>}
               <p className="mt-1 flex flex-wrap gap-x-5">
-                {replie && <button type="button" className="lien min-h-11 lg:hidden" onClick={() => document.getElementById('t-valeur')?.scrollIntoView({ behavior: 'smooth' })}>Voir sa valeur</button>}
+                {replie && <button type="button" className="lien min-h-11 lg:hidden" onClick={() => allerA('valeur')}>Voir sa valeur</button>}
                 {replie && <button type="button" className="lien min-h-11" onClick={() => { setReplie(false); setCompte(null); setAvant(null) }}>Lire un autre texte</button>}
                 {avant && <button type="button" className="lien min-h-11" onClick={() => { onRemplir(avant); setAvant(null); setCompte(null); setReplie(false) }}>Annuler</button>}
               </p>
@@ -106,8 +107,8 @@ export function Remplir({ catalogue, pc, onRemplir }: { catalogue: Catalogue; pc
                 <span className="mb-1.5 block">{mode === 'pc' ? 'Contenu d\'Informations système' : 'Texte de l\'annonce, titre et prix compris'}</span>
                 <textarea className="champ min-h-28 font-normal" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={mode === 'annonce' ? EXEMPLE_ANNONCE : undefined} />
               </label>
-              <button type="button" disabled={!texte.trim()} onClick={analyser}
-                className="mt-3 min-h-11 rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-600">Remplir les pièces</button>
+              <button type="button" disabled={!texte.trim() || !catalogue.gpu.length} onClick={analyser}
+                className="bouton mt-3">Remplir les pièces</button>
               <p className="mt-3 text-slate-600">Tout est lu dans ton navigateur. Rien n&apos;est envoyé.</p>
             </>
           )}

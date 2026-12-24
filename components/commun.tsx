@@ -62,8 +62,8 @@ export function Courbe({ titre, points }: { titre: string; points: { mois: strin
             const bout = i === 0 || i === points.length - 1
             return (
               <li key={p.mois} tabIndex={0} aria-label={`${mois(p.mois)} : ${euros(p.valeur)}`} className="group relative h-full flex-1 hover:bg-slate-900/5 focus-visible:bg-slate-900/5">
-                <span className="absolute left-1/2 size-2.5 -translate-1/2 rounded-full bg-indigo-600 ring-2 ring-white" style={{ top: `${y(p.valeur)}%` }} />
-                <span className={`absolute left-1/2 -translate-x-1/2 -translate-y-7 rounded bg-white/90 px-1 text-sm font-semibold whitespace-nowrap tabular-nums ${bout ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`} style={{ top: `${y(p.valeur)}%` }}>{euros(p.valeur)}</span>
+                <span className="absolute left-1/2 size-2.5 -translate-1/2 rounded-full bg-indigo-600 ring-2 ring-carte" style={{ top: `${y(p.valeur)}%` }} />
+                <span className={`absolute left-1/2 -translate-x-1/2 -translate-y-7 rounded bg-carte/90 px-1 text-sm font-semibold whitespace-nowrap tabular-nums ${bout ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`} style={{ top: `${y(p.valeur)}%` }}>{euros(p.valeur)}</span>
               </li>
             )
           })}

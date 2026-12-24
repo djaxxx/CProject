@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { juger, prixDeVente, rediger, type Jugement } from '@/lib/annonce'
+import { juger, messageVendeur, prixDeVente, rediger, type Jugement } from '@/lib/annonce'
 import type { Fourchette } from '@/lib/estimation'
 import { inventaire } from '@/lib/lecture'
 import type { Pc } from '@/lib/types'
 import { euros } from './commun'
 
-const NIVEAUX: Record<Jugement['niveau'], { nom: string; classe: string }> = {
+export const NIVEAUX: Record<Jugement['niveau'], { nom: string; classe: string }> = {
   suspect: { nom: 'Anormalement bas', classe: 'bg-rose-100 text-rose-900' },
   bon: { nom: 'Bon prix', classe: 'bg-emerald-100 text-emerald-900' },
   normal: { nom: 'Prix normal', classe: 'bg-emerald-100 text-emerald-900' },
@@ -46,10 +46,21 @@ export function Avis({ pc, valeur, sansPrix, onPrix }: { pc: Pc; valeur: Pick<Fo
               <span>{detail(jugement)}</span>
             </p>
             {oublis.length > 0 && <p className="mt-2 text-sm text-slate-600">Non compté dans la fourchette : {oublis.join(', ')}. Ce PC vaut donc un peu plus.</p>}
+            <Message texte={messageVendeur(trouvees.length > 1 ? absentes : [], jugement.niveau === 'suspect' ? null : jugement.offre)} />
           </>
         )}
       </div>
     </div>
+  )
+}
+
+function Message({ texte }: { texte: string }) {
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer py-2 text-indigo-700 underline underline-offset-2">Voir le message à envoyer au vendeur</summary>
+      <label className="mt-1 block font-semibold"><span className="mb-1.5 block">Message, à adapter</span><textarea key={texte} id="texte-message" className="champ min-h-64 font-normal" defaultValue={texte} /></label>
+      <Copier key={texte} texte={() => (document.getElementById('texte-message') as HTMLTextAreaElement).value} nom="Copier le message" />
+    </details>
   )
 }
 

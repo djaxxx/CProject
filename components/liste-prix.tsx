@@ -22,7 +22,7 @@ export function ListePrix({ rangs, memoire, reference, origine, nom = 'Modèle' 
         {rangs.map((r) => {
           const f = FIABILITE[r.prix.estimation!.fiabilite]
           return (
-            <tr key={r.slug}>
+            <tr key={r.slug} data-nom={r.nom}>
               <td className="py-2.5 pr-3">
                 <Link prefetch={false} className="lien" href={`/cotes/${r.slug}/`}>{r.nom}</Link>
                 {origine && <span className="mt-0.5 block text-sm"><LienEbay nom={r.nom} origine={origine}>Voir sur eBay</LienEbay></span>}

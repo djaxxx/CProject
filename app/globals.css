@@ -1,15 +1,58 @@
 @import "tailwindcss";
 
-@theme { --font-sans: var(--font-inter), system-ui, sans-serif; }
+@theme {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --color-carte: #fff;
+  --color-accent: var(--color-indigo-600);
+  --color-accent-fort: var(--color-indigo-700);
+}
+
+/*
+ * Mode sombre : les mêmes noms de couleurs, avec des valeurs inversées.
+ * Les classes du site n'ont donc rien à savoir du thème. `accent` reste foncé, car il porte du texte blanc.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-carte: #151b28;
+    --color-accent: #4f46e5;
+    --color-accent-fort: #6058ea;
+    --color-slate-50: #0d121c;
+    --color-slate-100: #222b3c;
+    --color-slate-200: #2a3447;
+    --color-slate-300: #45526a;
+    --color-slate-500: #8b98ad;
+    --color-slate-600: #a3afc2;
+    --color-slate-700: #c3ccd9;
+    --color-slate-900: #eef2f7;
+    --color-indigo-50: #232a52;
+    --color-indigo-600: #8f95ff;
+    --color-indigo-700: #a9b0ff;
+    --color-indigo-900: #cfd4ff;
+    --color-amber-50: #2e2410;
+    --color-amber-100: #3b2d10;
+    --color-amber-800: #f2c15c;
+    --color-amber-900: #f7d38a;
+    --color-rose-100: #45182a;
+    --color-rose-900: #ffc2ce;
+    --color-emerald-100: #0f3a2c;
+    --color-emerald-800: #6fdcae;
+    --color-emerald-900: #a3ecc9;
+  }
+}
 
 @layer base {
+  html { color-scheme: light dark; scroll-padding-top: 1rem; }
   body { @apply bg-slate-50 text-slate-900 antialiased; }
+  h1, h2 { text-wrap: balance; }
+  button:not(:disabled), select { cursor: pointer; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-indigo-600; }
 }
 
 @layer components {
-  .champ { @apply h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 placeholder:text-slate-500; }
+  .champ { @apply h-11 w-full rounded-lg border border-slate-300 bg-carte px-3 text-base text-slate-900 placeholder:text-slate-500; }
   textarea.champ { @apply h-auto py-2.5; }
-  .carte { @apply rounded-2xl border border-slate-200 bg-white p-5 sm:p-6; }
+  .carte { @apply rounded-2xl border border-slate-200 bg-carte p-5 sm:p-6; }
   .lien { @apply font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900; }
+  .bouton { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 font-semibold text-white hover:bg-accent-fort disabled:bg-slate-300 disabled:text-slate-600; }
+  .bouton-clair { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 font-semibold hover:bg-slate-100; }
 }

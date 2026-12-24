@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { juger } from '@/lib/annonce'
+import { garder, lireGardees, type Gardee } from '@/lib/annonces'
 import { verifier, type Niveau } from '@/lib/compatibilite'
 import { capacite, estimer, historique, lirePrix, manques, nomPiece, proposer, type Fourchette, type Ligne } from '@/lib/estimation'
 import { cartesGeneriques, NOMS } from '@/lib/lecture'
@@ -9,13 +11,18 @@ import { CAPACITES, CAPACITES_SSD, depuisAdresse, TYPES_RAM, TYPES_SSD, versAdre
 import { slug } from '@/lib/fiches'
 import { MARCHE } from '@/lib/prix'
 import type { Catalogue, Pc, Piece } from '@/lib/types'
+import { MesAnnonces } from './annonces'
+import { allerA, Barre } from './barre'
 import { Courbe, FIABILITE, jour, Origine, plage } from './commun'
 import { Marchands, Publicite } from './marchands'
 import { Recherche } from './recherche'
 import { Remplir } from './remplir'
-import { Annonce, Avis } from './vente'
+import { Annonce, Avis, NIVEAUX } from './vente'
 
 const CLE = 'rigmarket'
+const CLE_ANNONCES = 'rigmarket-annonces'
+/** Le formulaire s'affiche tout de suite, le catalogue arrive ensuite. */
+const VIDE: Catalogue = { cpu: [], cm: [], gpu: [], boitier: [] }
 const EXEMPLE = '#cpu=AMD+Ryzen+5+5600X&gpu=GeForce+RTX+3070&ram=DDR4&go=32&ssd=NVMe&disque=1000&w=650'
 /** Au-delà de ce délai sans relevé, le visiteur est prévenu. */
 const JOURS_FRAIS = 15
@@ -38,43 +45,48 @@ async function charger(): Promise<Catalogue> {
 }
 
 export function Estimateur() {
-  const [catalogue, setCatalogue] = useState<Catalogue | null>(null)
+  const [charge, setCatalogue] = useState<Catalogue | null>(null)
+  const catalogue = charge ?? VIDE
   const [echec, setEchec] = useState(false)
   const [pc, setPc] = useState<Pc>({})
   const [saisies, setSaisies] = useState<Partial<Record<Piece, string>>>({})
   const [copie, setCopie] = useState<'non' | 'oui' | 'echec'>('non')
+  const [gardees, setGardees] = useState<Gardee[]>([])
 
   useEffect(() => {
     charger().then((c) => {
       let sauvegarde = ''
-      try { sauvegarde = localStorage.getItem(CLE) ?? '' } catch { /* stockage bloqué : on continue sans */ }
-      setPc(depuisAdresse(location.hash || sauvegarde, c))
+      try {
+        sauvegarde = localStorage.getItem(CLE) ?? ''
+        setGardees(lireGardees(localStorage.getItem(CLE_ANNONCES)))
+      } catch { /* stockage bloqué : on continue sans */ }
+      // Un choix fait pendant le chargement passe avant le PC de la dernière visite.
+      setPc((p) => (Object.values(p).some(Boolean) ? p : depuisAdresse(location.hash || sauvegarde, c)))
       setCatalogue(c)
     }).catch(() => setEchec(true))
   }, [])
 
   // Un lien partagé ouvert dans le même onglet ne recharge pas la page.
   useEffect(() => {
-    if (!catalogue) return
-    const lire = () => { setPc(depuisAdresse(location.hash, catalogue)); setSaisies({}) }
+    if (!charge) return
+    const lire = () => { setPc(depuisAdresse(location.hash, charge)); setSaisies({}) }
     addEventListener('hashchange', lire)
     return () => removeEventListener('hashchange', lire)
-  }, [catalogue])
+  }, [charge])
 
   useEffect(() => {
-    if (!catalogue) return
+    if (!charge) return
     const adresse = versAdresse(pc)
     history.replaceState(null, '', adresse ? `#${adresse}` : location.pathname)
     try { localStorage.setItem(CLE, adresse) } catch { /* idem */ }
     setCopie('non')
-  }, [pc, catalogue])
+  }, [pc, charge])
 
   const releves = useMemo(() => Object.fromEntries(Object.entries(saisies).map(([k, v]) => [k, lirePrix(v ?? '')])), [saisies])
   const estimation = useMemo(() => estimer(pc, releves), [pc, releves])
   const constats = useMemo(() => verifier(pc).sort((a, b) => ORDRE.indexOf(a.niveau) - ORDRE.indexOf(b.niveau)), [pc])
 
   if (echec) return <p role="alert" className="carte mt-8">Le catalogue n&apos;a pas pu être chargé. Recharge la page pour réessayer.</p>
-  if (!catalogue) return <p className="carte mt-8 min-h-96 text-slate-600">Chargement du catalogue…</p>
 
   /** Changer une pièce rend caducs les prix relevés pour l'ancienne. */
   const modifier = (piece: Piece, changement: Partial<Pc>) => {
@@ -88,7 +100,17 @@ export function Estimateur() {
   }
   const vide = estimation.lignes.length === 0
   const perime = Date.now() - Date.parse(RELEVE) > JOURS_FRAIS * 864e5
-  const partager = () => navigator.clipboard.writeText(location.href).then(() => setCopie('oui'), () => setCopie('echec'))
+  const partager = () => {
+    // Sur téléphone, le menu du système propose directement les messageries.
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) navigator.share({ title: 'Combien vaut ce PC ?', url: location.href }).catch(() => {})
+    else navigator.clipboard.writeText(location.href).then(() => setCopie('oui'), () => setCopie('echec'))
+  }
+  const enregistrer = (liste: Gardee[]) => {
+    setGardees(liste)
+    try { localStorage.setItem(CLE_ANNONCES, JSON.stringify(liste)) } catch { /* idem */ }
+  }
+  const dejaGardee = gardees.some((g) => g.adresse === versAdresse(pc))
+  const jugement = pc.prix ? juger(pc.prix, estimation) : null
 
   return (
     <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -96,7 +118,7 @@ export function Estimateur() {
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 id="t-pc" className="text-xl font-bold">Le PC</h2>
           {vide
-            ? <button type="button" className="lien min-h-11 text-sm" onClick={() => setPc(depuisAdresse(EXEMPLE, catalogue))}>Voir un exemple</button>
+            ? <button type="button" disabled={!charge} className="lien min-h-11 text-sm" onClick={() => setPc(depuisAdresse(EXEMPLE, catalogue))}>Voir un exemple</button>
             : <button type="button" className="lien min-h-11 text-sm" onClick={() => { setPc({}); setSaisies({}) }}>Tout effacer</button>}
         </div>
         <Remplir catalogue={catalogue} pc={pc} onRemplir={remplacer} />
@@ -117,7 +139,7 @@ export function Estimateur() {
       </section>
 
       <div className="space-y-6">
-        <section className="carte" aria-labelledby="t-valeur">
+        <section id="valeur" className="carte" aria-labelledby="t-valeur">
           <h2 id="t-valeur" className="text-xl font-bold">Sa valeur à la revente</h2>
           {vide ? <p className="mt-2 text-slate-600">Colle une annonce ou ajoute une première pièce pour voir le prix.</p> : (
             <>
@@ -140,13 +162,21 @@ export function Estimateur() {
               <p className="mt-4 text-sm text-slate-600">
                 Prix de vente estimés entre particuliers, relevés le {jour(RELEVE)}. <a className="lien" href="/mentions/">Comment c&apos;est calculé</a>. Un PC vendu entier part souvent moins cher que ses pièces séparées.
               </p>
-              <button type="button" onClick={partager} className="mt-4 min-h-11 rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">
-                {copie === 'oui' ? 'Lien copié' : 'Copier le lien de ce PC'}
-              </button>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {dejaGardee
+                  ? <button type="button" onClick={() => allerA('comparaison')} className="bouton">Voir la comparaison</button>
+                  : <button type="button" onClick={() => enregistrer(garder(gardees, pc))} className="bouton">Garder pour comparer</button>}
+                <button type="button" onClick={partager} className="bouton-clair">{copie === 'oui' ? 'Lien copié' : 'Partager ce PC'}</button>
+              </div>
               {copie === 'echec' && <p role="alert" className="mt-2 text-sm">La copie est bloquée. Copie l&apos;adresse de la page à la place.</p>}
             </>
           )}
         </section>
+
+        {gardees.length > 0 && charge && (
+          <MesAnnonces liste={gardees} catalogue={charge} onChange={enregistrer}
+            onOuvrir={(adresse) => { remplacer(depuisAdresse(adresse, charge)); allerA('valeur') }} />
+        )}
 
         {!vide && (
           <section className="carte" aria-labelledby="t-compat">
@@ -165,6 +195,12 @@ export function Estimateur() {
         {estimation.haut > 0 && !pc.prix && <Annonce pc={pc} valeur={estimation} />}
         {!vide && <Propositions pc={pc} catalogue={catalogue} lignes={estimation.lignes} />}
       </div>
+      {estimation.haut > 0 && (
+        <Barre cible="valeur">
+          <span className="min-w-0"><span className="block text-xs text-slate-600">Sa valeur</span><span className="block font-bold tabular-nums">{plage(estimation)}</span></span>
+          {jugement ? <span className={`shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold ${NIVEAUX[jugement.niveau].classe}`}>{NIVEAUX[jugement.niveau].nom}</span> : <span className="shrink-0 text-sm font-semibold text-indigo-700">Voir le détail</span>}
+        </Barre>
+      )}
     </div>
   )
 }
@@ -234,7 +270,7 @@ function Propositions({ pc, catalogue, lignes }: { pc: Pc; catalogue: Catalogue;
         <div role="group" aria-label="Type de pièce" className="flex rounded-lg border border-slate-300 p-1">
           {([['gpu', 'Carte graphique'], ['cpu', 'Processeur']] as const).map(([v, t]) => (
             <button key={v} type="button" aria-pressed={type === v} onClick={() => { setType(v); setTout(false) }}
-              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${type === v ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>{t}</button>
+              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${type === v ? 'bg-accent text-white' : 'text-slate-700 hover:bg-slate-100'}`}>{t}</button>
           ))}
         </div>
         <label className="text-sm font-semibold">

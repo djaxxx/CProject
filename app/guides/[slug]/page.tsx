@@ -40,7 +40,7 @@ export default async function PageGuide({ params }: Props) {
       <section className="carte" aria-labelledby="t-suite">
         <h2 id="t-suite" className="text-xl font-bold">Vérifier avant d&apos;acheter</h2>
         <p className="mt-2 text-slate-700">Indique ton PC pour savoir si la pièce est compatible, ou colle l&apos;annonce pour savoir si son prix est bon.</p>
-        <p className="mt-4"><Link href="/" className="inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">Vérifier une annonce</Link></p>
+        <p className="mt-4"><Link href="/" className="bouton">Vérifier une annonce</Link></p>
       </section>
       <Autres sauf={g.slug} />
     </article>

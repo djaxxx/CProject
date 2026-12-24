@@ -57,3 +57,20 @@ export function rediger(pc: Pc, prix: number) {
   ].join('\n')
   return { titre, texte }
 }
+
+/** Message à envoyer au vendeur : les questions qui comptent, puis une offre si le prix est trop haut. */
+export function messageVendeur(absentes: string[], offre: number | null): string {
+  const inconnues = absentes.map((a) => ({ 'carte graphique': 'de la carte graphique', processeur: 'du processeur', 'carte mère': 'de la carte mère', mémoire: 'de la mémoire', SSD: 'du SSD', alimentation: "de l'alimentation", boîtier: 'du boîtier' })[a] ?? a)
+  const modeles = inconnues.length > 1 ? `${inconnues.slice(0, -1).join(', ')} et ${inconnues.at(-1)}` : inconnues[0]
+  return [
+    'Bonjour,',
+    '',
+    'Votre PC m\'intéresse. Avant de me déplacer :',
+    ...(modeles ? [`- Quel est le modèle exact ${modeles} ?`] : []),
+    '- Depuis quand l\'avez-vous, et avez-vous les factures ?',
+    '- Est-il possible de l\'essayer en jeu une dizaine de minutes sur place ?',
+    ...(offre ? ['', `Si tout fonctionne, je vous en propose ${offre} €, à régler sur place.`] : []),
+    '',
+    'Merci d\'avance.',
+  ].join('\n')
+}
