@@ -5,12 +5,14 @@ import { messageVendeur } from '../lib/annonce'
 import { comparer, garder, lireGardees, MAX, nommer, type Gardee } from '../lib/annonces'
 import { exemplePc } from '../lib/exemple'
 import { verifier } from '../lib/compatibilite'
+import { estimer } from '../lib/estimation'
 import { RANGS } from '../lib/guides'
+import { cartesGeneriques } from '../lib/lecture'
 import { depuisAdresse, versAdresse } from '../lib/partage'
 import type { Catalogue } from '../lib/types'
 
 const lire = (f: string) => JSON.parse(fs.readFileSync(`public/donnees/${f}.json`, 'utf8'))
-const cat: Catalogue = { cpu: lire('cpu'), cm: lire('cm'), gpu: lire('gpu'), boitier: lire('boitier') }
+const cat: Catalogue = { cpu: lire('cpu'), cm: cartesGeneriques(lire('cm')), gpu: lire('gpu'), boitier: lire('boitier') }
 const adresse = (prix: number | '', gpu = 'GeForce RTX 3070') => `cpu=AMD+Ryzen+5+5600X&gpu=${gpu.replace(/ /g, '+')}${prix && `&prix=${prix}`}`
 
 test('annonces gardées : la moins chère pour sa valeur passe devant, sans prix à la fin', () => {
@@ -52,6 +54,9 @@ test('exemple de PC : complet, compatible et partageable pour chaque carte graph
   for (const { r, e } of exemples) {
     assert.ok(verifier(e.pc).every((c) => c.niveau === 'ok'), r.nom)
     assert.ok(e.total.bas > r.prix.bas && e.total.haut > r.prix.haut, r.nom)
-    assert.match(versAdresse(e.pc), /cm=B\d[56]0/)
+    // Le lien « Adapter ces pièces » rouvre exactement le même PC.
+    const rouvert = depuisAdresse(versAdresse(e.pc), cat)
+    assert.equal(versAdresse(rouvert), versAdresse(e.pc))
+    assert.deepEqual(estimer(rouvert, {}).lignes.length, 6)
   }
 })

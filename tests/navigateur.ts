@@ -184,6 +184,7 @@ for (const [nom, largeur] of [['ordinateur', 1280], ['mobile', 375]] as const) {
     await page.goto(`${base}/cotes/rtx-3070/`)
     await page.getByRole('link', { name: 'Adapter ces pièces à ton PC' }).click()
     await page.getByRole('region', { name: 'Sa valeur à la revente' }).getByText(/^SSD NVMe 1 To$/).waitFor()
+    assert.match(await page.getByRole('combobox', { name: 'Carte mère' }).inputValue(), /^Carte mère B\d+/)
     await page.goto(`${base}/guides/`)
     await page.getByRole('link', { name: 'Vérifier le prix d\'une annonce' }).waitFor()
     await capturer(page, `${nom}-guides`)

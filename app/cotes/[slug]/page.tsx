@@ -80,7 +80,7 @@ function Exemple({ nom }: { nom: string }) {
       <h2 id="t-exemple" className="text-xl font-bold">Prix d&apos;un PC complet avec cette carte</h2>
       <p className="mt-2">Environ <strong className="tabular-nums">{plage(total)}</strong> pour un PC équilibré, par exemple :</p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-700">
-        {[pc.cpu!.nom, `Carte mère ${pc.cm!.nom}`, `${pc.ramGo} Go de mémoire ${pc.ramType}`, `SSD ${pc.ssdType} de ${capacite(pc.ssdGo!)}`, `Alimentation de ${pc.alim} W`].map((x) => <li key={x}>{x}</li>)}
+        {[pc.cpu!.nom, pc.cm!.nom, `${pc.ramGo} Go de mémoire ${pc.ramType}`, `SSD ${pc.ssdType} de ${capacite(pc.ssdGo!)}`, `Alimentation de ${pc.alim} W`].map((x) => <li key={x}>{x}</li>)}
       </ul>
       <p className="mt-4"><Link href={`/#${versAdresse(pc)}`} className="lien">Adapter ces pièces à ton PC</Link></p>
     </section>

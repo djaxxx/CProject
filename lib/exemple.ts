@@ -23,7 +23,8 @@ export function exemplePc(gpu: Gpu, prixGpu: number, cpus: Cpu[], rangs: Rang[])
   }).sort((a, b) => a.ecart - b.ecart)
 
   for (const { cpu, p } of candidats) {
-    const cm: CarteMere = { nom: p.chipset, chipset: p.chipset, socket: p.socket, ram: p.ramType, format: null, ramMax: null }
+    // Le nom de la carte mère générique du catalogue : le lien doit la retrouver.
+    const cm: CarteMere = { nom: `Carte mère ${p.chipset}`, chipset: p.chipset, socket: p.socket, ram: p.ramType, format: null, ramMax: null }
     const pc: Pc = { gpu, cpu, cm, ramType: p.ramType, ramGo: prixGpu >= 200 ? 32 : 16, ssdType: 'NVMe', ssdGo: prixGpu >= 200 ? 1000 : 500 }
     const besoin = puissanceConseillee(pc) ?? 550
     pc.alim = PUISSANCES.find((w) => w >= besoin) ?? PUISSANCES.at(-1)
